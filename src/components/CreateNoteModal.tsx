@@ -1,0 +1,198 @@
+import { MessageSquareText, Trash2, X } from "lucide-react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
+import { cn } from "#/lib/utils";
+import { useUiStore } from "#/stores/use-ui-store";
+import {
+	extractHashtagsFromText,
+	extractMentionsFromText,
+	MentionTextarea,
+	renderRichText,
+} from "./CreateMediaHelpers";
+
+const NOTE_EMOJIS = ["✨", "☕", "🎶", "🔥", "💖", "💤"];
+
+export function CreateNoteModal() {
+	const isOpen = useUiStore((state) => state.activeCreateModal === "note");
+	const closeCreateModal = useUiStore((state) => state.closeCreateModal);
+	const currentUser = useUiStore((state) => state.currentUser);
+	const userNote = useUiStore((state) => state.userNote);
+	const setUserNote = useUiStore((state) => state.setUserNote);
+	const clearUserNote = useUiStore((state) => state.clearUserNote);
+
+	const [draft, setDraft] = useState(userNote?.text ?? "");
+	const detectedSummary = [
+		extractMentionsFromText(draft),
+		extractHashtagsFromText(draft),
+	]
+		.filter(Boolean)
+		.join(" ");
+
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	const headingId = useId();
+	const inputId = useId();
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+
+		if (isOpen) {
+			setDraft(userNote?.text ?? "");
+			if (!dialog.open) dialog.showModal();
+		} else if (dialog.open) {
+			dialog.close();
+		}
+	}, [isOpen, userNote?.text]);
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const handleBackdropClick = (event: MouseEvent) => {
+			if (event.target === dialog) closeCreateModal();
+		};
+		dialog.addEventListener("click", handleBackdropClick);
+		return () => dialog.removeEventListener("click", handleBackdropClick);
+	}, [closeCreateModal]);
+
+	function handleSubmit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const trimmed = draft.trim();
+		if (!trimmed) {
+			toast.warning("Tulis catatan singkat terlebih dahulu.");
+			return;
+		}
+		setUserNote(trimmed);
+		closeCreateModal();
+		toast.success("Catatan baru dipasang!");
+	}
+
+	return (
+		<dialog
+			ref={dialogRef}
+			aria-labelledby={headingId}
+			onClose={closeCreateModal}
+			className="m-auto w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-[2px] open:flex open:flex-col"
+		>
+			<header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+				<div className="flex items-center gap-2">
+					<MessageSquareText
+						aria-hidden="true"
+						className="size-4 text-foreground"
+					/>
+					<h2 id={headingId} className="text-sm font-bold tracking-tight">
+						Catatan Baru
+					</h2>
+				</div>
+				<button
+					type="button"
+					aria-label="Tutup catatan baru"
+					onClick={closeCreateModal}
+					className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+				>
+					<X aria-hidden="true" className="size-4" />
+				</button>
+			</header>
+
+			<form onSubmit={handleSubmit} className="space-y-4 p-5">
+				{/* Bubble preview */}
+				<div className="flex flex-col items-center gap-2.5 py-2">
+					<div className="relative max-w-[230px] rounded-2xl border border-border bg-muted/40 px-4 py-2 text-center shadow-xs">
+						<p className="text-xs leading-snug text-foreground">
+							{draft.trim() || "Lagi ngopi sore di kafe..."}
+						</p>
+						<span
+							aria-hidden="true"
+							className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 border-r border-b border-border bg-muted/40"
+						/>
+					</div>
+					<span className="flex size-16 overflow-hidden rounded-full border-2 border-background bg-muted shadow-sm">
+						<img
+							src={currentUser.avatarSrc}
+							alt={currentUser.displayName}
+							width={64}
+							height={64}
+							className={cn("size-full object-cover", currentUser.avatarPosition)}
+						/>
+					</span>
+				</div>
+
+				<div className="space-y-1.5">
+					<div className="flex items-center justify-between">
+						<label
+							htmlFor={inputId}
+							className="text-xs font-semibold text-foreground"
+						>
+							Pesan singkat
+						</label>
+						<span className="text-[11px] text-muted-foreground tabular-nums">
+							{draft.length}/60
+						</span>
+					</div>
+					<MentionTextarea
+						id={inputId}
+						rows={2}
+						maxLength={60}
+						value={draft}
+						onChange={setDraft}
+						placeholder="Apa yang lagi kamu pikirkan? Tag dengan @akun"
+						className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+					/>
+					{detectedSummary && (
+						<p className="text-[11px] text-muted-foreground">
+							Terdeteksi: {renderRichText(detectedSummary)}
+						</p>
+					)}
+				</div>
+
+				<div className="flex flex-wrap items-center gap-1.5">
+					{NOTE_EMOJIS.map((emoji) => (
+						<button
+							key={emoji}
+							type="button"
+							onClick={() => setDraft((prev) => `${prev}${emoji}`.slice(0, 60))}
+							className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-muted/50 text-sm transition-colors hover:bg-muted"
+						>
+							{emoji}
+						</button>
+					))}
+				</div>
+
+				<div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+					{userNote ? (
+						<button
+							type="button"
+							onClick={() => {
+								clearUserNote();
+								setDraft("");
+								closeCreateModal();
+								toast.info("Catatan dihapus.");
+							}}
+							className="inline-flex min-h-8 items-center gap-1 rounded-full border border-destructive/35 px-3 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+						>
+							<Trash2 aria-hidden="true" className="size-3.5" />
+							<span>Hapus</span>
+						</button>
+					) : (
+						<span />
+					)}
+
+					<div className="flex items-center gap-2">
+						<button
+							type="button"
+							onClick={closeCreateModal}
+							className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+						>
+							Batal
+						</button>
+						<button
+							type="submit"
+							className="inline-flex min-h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+						>
+							Pasang
+						</button>
+					</div>
+				</div>
+			</form>
+		</dialog>
+	);
+}
