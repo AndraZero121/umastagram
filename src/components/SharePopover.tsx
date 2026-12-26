@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, Send, User, UserPlus } from "lucide-react";
+import { Check, ChevronLeft, Link2, Send, User, UserPlus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -6,8 +6,58 @@ import umabookIcon from "#/assets/images/share-umabook.webp";
 import umatterIcon from "#/assets/images/share-umatter.webp";
 import umatubeIcon from "#/assets/images/share-umatube.webp";
 import { CURRENT_USER_USERNAME, USER_PROFILES } from "#/data/mock-data";
+import type { AppLanguage } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
+
+const SHARE_COPY: Record<
+	AppLanguage,
+	{
+		shareLabel: string;
+		copyLink: string;
+		sendToFriend: string;
+		backLabel: string;
+		messagePlaceholder: string;
+		send: string;
+		shareToPrefix: string;
+		sentPrefix: string;
+		sharedNotePrefix: string;
+	}
+> = {
+	id: {
+		shareLabel: "Bagikan",
+		copyLink: "Copy link",
+		sendToFriend: "Kirim ke orang lain",
+		backLabel: "Kembali ke pilihan share",
+		messagePlaceholder: "Tulis pesan...",
+		send: "Kirim",
+		shareToPrefix: "Bagikan ke",
+		sentPrefix: "Postingan dikirim ke",
+		sharedNotePrefix: "Membagikan postingan",
+	},
+	en: {
+		shareLabel: "Share",
+		copyLink: "Copy link",
+		sendToFriend: "Send to friend",
+		backLabel: "Back to share options",
+		messagePlaceholder: "Write a message...",
+		send: "Send",
+		shareToPrefix: "Share to",
+		sentPrefix: "Post sent to",
+		sharedNotePrefix: "Shared a post by",
+	},
+	ja: {
+		shareLabel: "シェア",
+		copyLink: "リンクをコピー",
+		sendToFriend: "友達に送信",
+		backLabel: "シェア選択に戻る",
+		messagePlaceholder: "メッセージを入力...",
+		send: "送信",
+		shareToPrefix: "シェア先:",
+		sentPrefix: "投稿を送信しました:",
+		sharedNotePrefix: "投稿をシェア:",
+	},
+};
 
 export type SharePlatform = "Umabook" | "Umatter" | "Umatube";
 
@@ -34,6 +84,7 @@ interface SharePopoverProps {
 	postAuthor: string;
 	onSelectPlatform: (platform: SharePlatform) => void;
 	onDirectShared?: (recipientCount: number) => void;
+	onCopyLink?: () => void;
 	compact?: boolean;
 	align?: "center" | "left" | "right";
 	orientation?: "horizontal" | "vertical";
@@ -45,12 +96,15 @@ export function SharePopover({
 	postAuthor,
 	onSelectPlatform,
 	onDirectShared,
+	onCopyLink,
 	compact = false,
 	align = "center",
 	orientation = "horizontal",
 	overlayOnMobile = false,
 }: SharePopoverProps) {
 	const sendSharedPost = useUiStore((state) => state.sendSharedPost);
+	const language = useUiStore((state) => state.language);
+	const t = SHARE_COPY[language];
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [mode, setMode] = useState<"oval" | "send">("oval");
@@ -119,12 +173,12 @@ export function SharePopover({
 
 		const note = messageText.trim();
 		const formatted = note
-			? `Membagikan postingan @${postAuthor} — ${note}`
-			: `Membagikan postingan @${postAuthor}`;
+			? `${t.sharedNotePrefix} @${postAuthor} — ${note}`
+			: `${t.sharedNotePrefix} @${postAuthor}`;
 
 		sendSharedPost(selectedUsers, formatted);
 		onDirectShared?.(selectedUsers.length);
-		toast.success(`Postingan dikirim ke ${selectedUsers.join(", ")}.`);
+		toast.success(`${t.sentPrefix} ${selectedUsers.join(", ")}.`);
 		closePopover();
 	}
 
@@ -143,7 +197,7 @@ export function SharePopover({
 				}}
 				aria-expanded={isOpen}
 				aria-controls={panelId}
-				aria-label={`Bagikan, ${countLabel} kali dibagikan`}
+				aria-label={`${t.shareLabel}, ${countLabel}`}
 				className={cn(
 					"inline-flex items-center justify-center rounded-full font-medium tabular-nums transition-colors",
 					overlayOnMobile
@@ -199,7 +253,7 @@ export function SharePopover({
 							<button
 								key={platform.id}
 								type="button"
-								aria-label={`Bagikan ke ${platform.name}`}
+								aria-label={`${t.shareToPrefix} ${platform.name}`}
 								title={platform.name}
 								onClick={() => {
 									closePopover();
@@ -223,10 +277,25 @@ export function SharePopover({
 							className="mx-0.5 h-6 w-px shrink-0 bg-border"
 						/>
 
+						{onCopyLink && (
+							<button
+								type="button"
+								aria-label={t.copyLink}
+								title={t.copyLink}
+								onClick={() => {
+									closePopover();
+									onCopyLink();
+								}}
+								className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-transform duration-150 hover:scale-105 hover:bg-accent active:scale-95"
+							>
+								<Link2 aria-hidden="true" className="size-4" />
+							</button>
+						)}
+
 						<button
 							type="button"
-							aria-label="Kirim ke orang lain"
-							title="Kirim ke orang lain"
+							aria-label={t.sendToFriend}
+							title={t.sendToFriend}
 							onClick={() => setMode("send")}
 							className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-transform duration-150 hover:scale-105 hover:bg-accent active:scale-95"
 						>
@@ -256,13 +325,13 @@ export function SharePopover({
 						<div className="flex items-center gap-1.5 border-b border-border px-2.5 py-2">
 							<button
 								type="button"
-								aria-label="Kembali ke pilihan share"
+								aria-label={t.backLabel}
 								onClick={() => setMode("oval")}
 								className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 							>
 								<ChevronLeft aria-hidden="true" className="size-4" />
 							</button>
-							<p className="text-xs font-semibold">Kirim ke orang lain</p>
+							<p className="text-xs font-semibold">{t.sendToFriend}</p>
 						</div>
 
 						<ul className="flex flex-col gap-0.5 p-1.5">
@@ -329,7 +398,7 @@ export function SharePopover({
 								type="text"
 								value={messageText}
 								onChange={(event) => setMessageText(event.target.value)}
-								placeholder="Tulis pesan..."
+								placeholder={t.messagePlaceholder}
 								className="h-8 w-full rounded-full border border-input bg-muted/50 px-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
 							/>
 							<button
@@ -339,7 +408,7 @@ export function SharePopover({
 							>
 								<Send aria-hidden="true" className="size-3.5" />
 								<span>
-									Kirim
+									{t.send}
 									{selectedUsers.length > 0 ? ` (${selectedUsers.length})` : ""}
 								</span>
 							</button>

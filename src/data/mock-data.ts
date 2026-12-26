@@ -494,7 +494,9 @@ export function getUmaAutoReply(
 				return "Jangan ikut-ikutan eksperimen anehnya Tachyon kalau masih sayang nyawa...";
 		}
 
-		if (/\b(juara|menang|1st|nomor satu|nomor 1|nomor dua|nomor 2)\b/.test(raw)) {
+		if (
+			/\b(juara|menang|1st|nomor satu|nomor 1|nomor dua|nomor 2)\b/.test(raw)
+		) {
 			if (username === "mihonobourbon67")
 				return "Target terkonfirmasi. Analisis selanjutnya tetap mempertahankan posisi pertama. 🏆";
 			if (username === "daiwascarlet_")
@@ -1168,7 +1170,8 @@ export const MOCKUP_POSTS: PostMockupData[] = [
 		avatarSrc: mediaImage("matikanetannhauser-avatar.png"),
 		avatarPosition: "object-[50%_30%]",
 		imageSrc: mediaImage("matikanetannhauser-post.jpg"),
-		imageAlt: "Matikanetannhauser mengobrol dengan Matikanefukukitaru setelah latihan",
+		imageAlt:
+			"Matikanetannhauser mengobrol dengan Matikanefukukitaru setelah latihan",
 	},
 	{
 		id: "post-14",

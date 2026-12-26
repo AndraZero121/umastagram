@@ -22,11 +22,16 @@ import likeColored from "#/assets/images/umastagram-like-colored.png";
 import likeGrey from "#/assets/images/umastagram-like-grey.png";
 import umaLogo from "#/assets/images/umastagram-logo.png";
 import {
-	countAllComments,
 	CURRENT_USER_USERNAME,
+	countAllComments,
 	type PostComment,
 	type PostMockupData,
 } from "#/data/mock-data";
+import {
+	formatLocalizedTimeAgo,
+	getLocalizedCommentText,
+	getLocalizedPostDescription,
+} from "#/data/mock-translations";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
 import { renderRichText } from "./CreateMediaHelpers";
@@ -171,6 +176,13 @@ export function PostCommentsModal({
 	onAddComment,
 }: PostCommentsModalProps) {
 	const currentUser = useUiStore((state) => state.currentUser);
+	const language = useUiStore((state) => state.language);
+	const localizedDescription = getLocalizedPostDescription(
+		post.id,
+		post.description,
+		language,
+	);
+	const localizedPostTimeAgo = formatLocalizedTimeAgo(post.timeAgo, language);
 	const [draft, setDraft] = useState("");
 	const [activeSlide, setActiveSlide] = useState(0);
 	const [attachment, setAttachment] = useState<PendingAttachment | null>(null);
@@ -332,22 +344,25 @@ export function PostCommentsModal({
 			ref={dialogRef}
 			aria-labelledby={titleId}
 			onClose={onClose}
-			className="m-auto max-h-[88dvh] w-[min(58rem,calc(100vw-2rem))] overflow-hidden overscroll-contain rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-[2px] open:flex open:flex-col md:open:flex-row"
+			className="m-auto max-h-[92dvh] w-[min(58rem,calc(100vw-1rem))] overflow-hidden overscroll-contain rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-[2px] open:flex open:flex-col sm:max-h-[88dvh] sm:w-[min(58rem,calc(100vw-2rem))] md:open:flex-row"
 		>
 			{/* Left: Post image / video / carousel */}
-			<div className="relative flex max-h-[42dvh] min-h-[220px] items-center justify-center bg-black/95 md:max-h-[88dvh] md:min-h-[480px] md:flex-[1.15]">
+			<div className="relative flex h-[38dvh] w-full min-w-0 shrink-0 items-center justify-center overflow-hidden bg-black/95 sm:h-[42dvh] md:h-auto md:max-h-[88dvh] md:min-h-[480px] md:flex-[1.15] md:shrink">
 				{currentSlide ? (
 					currentSlide.isVideo ? (
-						<VideoPlayer
-							src={currentSlide.src}
-							style={{
-								filter: post.mediaFilterStyle,
-								transform: post.mediaZoom
-									? `scale(${post.mediaZoom})`
-									: undefined,
-							}}
-							className={cn("object-contain", post.mediaFilter)}
-						/>
+						open ? (
+							<VideoPlayer
+								src={currentSlide.src}
+								autoPlay
+								style={{
+									filter: post.mediaFilterStyle,
+									transform: post.mediaZoom
+										? `scale(${post.mediaZoom})`
+										: undefined,
+								}}
+								className={cn("object-contain", post.mediaFilter)}
+							/>
+						) : null
 					) : (
 						<img
 							src={currentSlide.src}
@@ -364,7 +379,7 @@ export function PostCommentsModal({
 									: undefined,
 							}}
 							className={cn(
-								"max-h-[42dvh] w-full object-contain md:max-h-[88dvh]",
+								"max-h-full w-full object-contain",
 								post.mediaFilter,
 							)}
 						/>
@@ -414,7 +429,7 @@ export function PostCommentsModal({
 						<div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
 							{mediaSlides.map((slide, idx) => (
 								<span
-									key={`${slide.src.slice(0, 24)}-${idx}`}
+									key={slide.src}
 									className={cn(
 										"size-1.5 rounded-full transition-colors",
 										idx === activeSlide ? "bg-white" : "bg-white/45",
@@ -458,7 +473,7 @@ export function PostCommentsModal({
 						type="button"
 						onClick={onClose}
 						aria-label="Tutup komentar"
-						className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+						className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9 sm:min-w-9"
 					>
 						<X aria-hidden="true" className="size-5" />
 					</button>
@@ -489,22 +504,21 @@ export function PostCommentsModal({
 								>
 									{post.username}
 								</ProfileLink>{" "}
-								{renderRichText(post.description, {
+								{renderRichText(localizedDescription, {
 									onMentionClick: onClose,
 									currentUserHandle: currentUser.handle,
 								})}
-								{post.hashtag &&
-									!post.description.includes("#") && (
-										<>
-											{" "}
-											<span className="text-blue-600 dark:text-sky-400">
-												{post.hashtag}
-											</span>
-										</>
-									)}
+								{post.hashtag && !localizedDescription.includes("#") && (
+									<>
+										{" "}
+										<span className="text-blue-600 dark:text-sky-400">
+											{post.hashtag}
+										</span>
+									</>
+								)}
 							</p>
 							<p className="mt-1 text-[11px] text-muted-foreground">
-								{post.timeAgo}
+								{localizedPostTimeAgo}
 							</p>
 						</div>
 					</div>
@@ -513,8 +527,7 @@ export function PostCommentsModal({
 					{comments.length > 0 ? (
 						<ul className="flex flex-col gap-3.5">
 							{comments.map((comment) => {
-								const isOwnComment =
-									comment.username === CURRENT_USER_USERNAME;
+								const isOwnComment = comment.username === CURRENT_USER_USERNAME;
 								const displayUsername = isOwnComment
 									? currentUser.handle
 									: comment.username;
@@ -526,6 +539,15 @@ export function PostCommentsModal({
 									: comment.avatarPosition;
 								const replies = comment.replies ?? [];
 								const isCollapsed = collapsedThreads[comment.id] ?? false;
+								const localizedCommentText = getLocalizedCommentText(
+									comment.id,
+									comment.text,
+									language,
+								);
+								const localizedCommentTimeAgo = formatLocalizedTimeAgo(
+									comment.timeAgo,
+									language,
+								);
 
 								return (
 									<li key={comment.id} className="flex flex-col">
@@ -551,9 +573,9 @@ export function PostCommentsModal({
 													>
 														{displayUsername}
 													</ProfileLink>
-													{comment.text ? " " : ""}
-													{comment.text
-														? renderRichText(comment.text, {
+													{localizedCommentText ? " " : ""}
+													{localizedCommentText
+														? renderRichText(localizedCommentText, {
 																onMentionClick: onClose,
 																currentUserHandle: currentUser.handle,
 															})
@@ -574,7 +596,7 @@ export function PostCommentsModal({
 													</div>
 												)}
 												<div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
-													<span>{comment.timeAgo}</span>
+													<span>{localizedCommentTimeAgo}</span>
 													{post.allowComments !== false && (
 														<button
 															type="button"
@@ -583,7 +605,7 @@ export function PostCommentsModal({
 																	comment.id,
 																	comment.username,
 																	displayUsername,
-																	comment.text,
+																	localizedCommentText,
 																)
 															}
 															className="font-semibold transition-colors hover:text-foreground"
@@ -633,9 +655,17 @@ export function PostCommentsModal({
 																reply.replyToUsername === CURRENT_USER_USERNAME
 																	? currentUser.handle
 																	: reply.replyToUsername;
+															const localizedReplyText =
+																getLocalizedCommentText(
+																	reply.id,
+																	reply.text,
+																	language,
+																);
+															const localizedReplyTimeAgo =
+																formatLocalizedTimeAgo(reply.timeAgo, language);
 															const showLeadMention =
 																replyTargetHandle &&
-																!reply.text
+																!localizedReplyText
 																	.toLowerCase()
 																	.startsWith(
 																		`@${replyTargetHandle.toLowerCase()}`,
@@ -679,8 +709,8 @@ export function PostCommentsModal({
 																						</ProfileLink>{" "}
 																					</>
 																				)}
-																			{reply.text
-																				? renderRichText(reply.text, {
+																			{localizedReplyText
+																				? renderRichText(localizedReplyText, {
 																						onMentionClick: onClose,
 																						currentUserHandle:
 																							currentUser.handle,
@@ -704,7 +734,7 @@ export function PostCommentsModal({
 																			</div>
 																		)}
 																		<div className="mt-0.5 flex items-center gap-3 text-[10.5px] text-muted-foreground">
-																			<span>{reply.timeAgo}</span>
+																			<span>{localizedReplyTimeAgo}</span>
 																			{post.allowComments !== false && (
 																				<button
 																					type="button"
@@ -713,7 +743,7 @@ export function PostCommentsModal({
 																							comment.id,
 																							reply.username,
 																							replyDisplayUsername,
-																							reply.text,
+																							localizedReplyText,
 																						)
 																					}
 																					className="font-semibold transition-colors hover:text-foreground"
@@ -875,9 +905,9 @@ export function PostCommentsModal({
 							aria-label="Lampirkan foto atau GIF"
 							title="Kirim foto / GIF"
 							onClick={() => fileInputRef.current?.click()}
-							className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+							className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9 sm:min-w-9"
 						>
-							<ImagePlus aria-hidden="true" className="size-4" />
+							<ImagePlus aria-hidden="true" className="size-4.5 sm:size-4" />
 						</button>
 						<label htmlFor={inputId} className="sr-only">
 							{replyTarget
@@ -895,12 +925,12 @@ export function PostCommentsModal({
 									? `Balas @${replyTarget.displayUsername}...`
 									: "Tulis komentar..."
 							}
-							className="h-9 min-w-0 flex-1 rounded-full border border-input bg-muted/50 px-3.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+							className="h-10 min-w-0 flex-1 rounded-full border border-input bg-muted/50 px-3.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring sm:h-9"
 						/>
 						<button
 							type="submit"
 							disabled={!draft.trim() && !attachment}
-							className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+							className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 sm:min-h-9 sm:px-3.5"
 						>
 							{replyTarget ? "Balas" : "Kirim"}
 						</button>

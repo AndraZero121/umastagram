@@ -21,11 +21,89 @@ import {
 	useState,
 } from "react";
 import { CURRENT_USER_USERNAME } from "#/data/mock-data";
+import {
+	formatLocalizedTimeAgo,
+	getLocalizedStatusCaption,
+} from "#/data/mock-translations";
+import type { AppLanguage } from "#/lib/i18n";
 import { mediaImage, mediaVideo } from "#/lib/media";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
 import { renderRichText } from "./CreateMediaHelpers";
 import { VideoPlayer } from "./VideoPlayer";
+
+const STATUS_BAR_COPY: Record<
+	AppLanguage,
+	{
+		sectionLabel: string;
+		yourStatus: string;
+		viewYourStatus: string;
+		createStatus: string;
+		addStatus: string;
+		editNote: string;
+		prevStatus: string;
+		nextStatus: string;
+		pauseStatus: string;
+		resumeStatus: string;
+		closeStatus: string;
+		replyAriaPrefix: string;
+		replyPlaceholderPrefix: string;
+		sendReply: string;
+		sentToPrefix: string;
+	}
+> = {
+	id: {
+		sectionLabel: "Status terbaru",
+		yourStatus: "Statusmu",
+		viewYourStatus: "Lihat statusmu",
+		createStatus: "Buat status baru",
+		addStatus: "Tambah status",
+		editNote: "Ubah atau hapus catatan",
+		prevStatus: "Status sebelumnya",
+		nextStatus: "Status berikutnya",
+		pauseStatus: "Jeda status",
+		resumeStatus: "Lanjutkan status",
+		closeStatus: "Tutup status",
+		replyAriaPrefix: "Kirim pesan untuk",
+		replyPlaceholderPrefix: "Balas status",
+		sendReply: "Kirim pesan status",
+		sentToPrefix: "Terkirim ke",
+	},
+	en: {
+		sectionLabel: "Latest statuses",
+		yourStatus: "Your status",
+		viewYourStatus: "View your status",
+		createStatus: "Create a new status",
+		addStatus: "Add status",
+		editNote: "Edit or delete note",
+		prevStatus: "Previous status",
+		nextStatus: "Next status",
+		pauseStatus: "Pause status",
+		resumeStatus: "Resume status",
+		closeStatus: "Close status",
+		replyAriaPrefix: "Send a message to",
+		replyPlaceholderPrefix: "Reply to",
+		sendReply: "Send status reply",
+		sentToPrefix: "Sent to",
+	},
+	ja: {
+		sectionLabel: "最新ステータス",
+		yourStatus: "自分のステータス",
+		viewYourStatus: "自分のステータスを見る",
+		createStatus: "新しいステータスを作成",
+		addStatus: "ステータスを追加",
+		editNote: "ノートを編集または削除",
+		prevStatus: "前のステータス",
+		nextStatus: "次のステータス",
+		pauseStatus: "一時停止",
+		resumeStatus: "再生",
+		closeStatus: "ステータスを閉じる",
+		replyAriaPrefix: "メッセージを送信:",
+		replyPlaceholderPrefix: "返信:",
+		sendReply: "ステータスに返信",
+		sentToPrefix: "送信しました:",
+	},
+};
 
 interface StatusItem {
 	id: string;
@@ -226,6 +304,8 @@ export function StatusBar() {
 	const userNote = useUiStore((state) => state.userNote);
 	const followedUsers = useUiStore((state) => state.followedUsers);
 	const openCreateModal = useUiStore((state) => state.openCreateModal);
+	const language = useUiStore((state) => state.language);
+	const t = STATUS_BAR_COPY[language];
 	const prefersReducedMotion = useReducedMotion() ?? false;
 
 	const ownStatusItems: StatusItem[] = useMemo(
@@ -468,7 +548,7 @@ export function StatusBar() {
 
 		sendMessageToUser(activeStatus.username, text, { replyTo: "status" });
 		setReplyDraft("");
-		setSentNotice(`Terkirim ke @${activeStatus.username}`);
+		setSentNotice(`${t.sentToPrefix} @${activeStatus.username}`);
 
 		if (noticeTimerRef.current !== null) {
 			window.clearTimeout(noticeTimerRef.current);
@@ -487,11 +567,23 @@ export function StatusBar() {
 	const activeDisplayUsername = activeStatus?.isSelf
 		? currentUser.handle
 		: activeStatus?.username;
+	const activeCaption = activeStatus
+		? activeStatus.isSelf
+			? activeStatus.caption
+			: getLocalizedStatusCaption(
+					activeStatus.id,
+					activeStatus.caption,
+					language,
+				)
+		: "";
+	const activeTimeAgo = activeStatus
+		? formatLocalizedTimeAgo(activeStatus.timeAgo, language)
+		: "";
 
 	return (
 		<>
 			<section
-				aria-label="Status terbaru"
+				aria-label={t.sectionLabel}
 				className="flex w-full max-w-full items-start gap-3.5 overflow-x-auto overscroll-x-contain pt-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
 				{/* Self status avatar + optional Note bubble + '+' create button */}
@@ -500,7 +592,7 @@ export function StatusBar() {
 						<button
 							type="button"
 							onClick={() => openCreateModal("note")}
-							title="Ubah atau hapus catatan"
+							title={t.editNote}
 							className="absolute -top-4 left-1/2 z-10 max-w-[96px] -translate-x-1/2 truncate rounded-full border border-border bg-popover px-2 py-0.5 text-[10px] font-medium text-popover-foreground shadow-sm transition-transform hover:scale-105"
 						>
 							{userNote.text}
@@ -517,9 +609,7 @@ export function StatusBar() {
 									openCreateModal("status");
 								}
 							}}
-							aria-label={
-								hasOwnStatus ? "Lihat statusmu" : "Buat status baru"
-							}
+							aria-label={hasOwnStatus ? t.viewYourStatus : t.createStatus}
 							className="group flex size-16 items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
 						>
 							<span
@@ -547,8 +637,8 @@ export function StatusBar() {
 
 						<button
 							type="button"
-							aria-label="Tambah status"
-							title="Tambah status"
+							aria-label={t.addStatus}
+							title={t.addStatus}
 							onClick={() => openCreateModal("status")}
 							className="absolute right-0 bottom-0 flex size-5 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground transition-transform hover:scale-110"
 						>
@@ -557,7 +647,7 @@ export function StatusBar() {
 					</div>
 
 					<span className="w-full truncate text-[11px] font-medium text-foreground/90">
-						Statusmu
+						{t.yourStatus}
 					</span>
 				</div>
 
@@ -621,7 +711,7 @@ export function StatusBar() {
 						{/* Previous status button */}
 						<button
 							type="button"
-							aria-label="Status sebelumnya"
+							aria-label={t.prevStatus}
 							disabled={!canGoPrev}
 							onClick={() => goToStatus(activeIndex - 1, -1)}
 							className="absolute -left-12 z-20 hidden size-9 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
@@ -640,12 +730,8 @@ export function StatusBar() {
 									key={activeStatus.id}
 									custom={slideDirection}
 									variants={prefersReducedMotion ? undefined : slideVariants}
-									initial={
-										prefersReducedMotion ? { opacity: 0 } : "enter"
-									}
-									animate={
-										prefersReducedMotion ? { opacity: 1 } : "center"
-									}
+									initial={prefersReducedMotion ? { opacity: 0 } : "enter"}
+									animate={prefersReducedMotion ? { opacity: 1 } : "center"}
 									exit={prefersReducedMotion ? { opacity: 0 } : "exit"}
 									transition={{
 										duration: prefersReducedMotion ? 0.12 : 0.28,
@@ -669,7 +755,7 @@ export function StatusBar() {
 									) : activeStatus.previewSrc ? (
 										<img
 											src={activeStatus.previewSrc}
-											alt={activeStatus.caption}
+											alt={activeCaption}
 											style={{
 												animationPlayState: isTimerPaused
 													? "paused"
@@ -704,7 +790,7 @@ export function StatusBar() {
 
 									{/* Centered / top custom caption for self statuses */}
 									{activeStatus.isSelf &&
-										activeStatus.caption &&
+										activeCaption &&
 										activeStatus.textPosition !== "bottom" && (
 											<div
 												className={cn(
@@ -724,7 +810,7 @@ export function StatusBar() {
 																: "text-base font-semibold",
 													)}
 												>
-													{renderRichText(activeStatus.caption, {
+													{renderRichText(activeCaption, {
 														onMentionClick: () => {
 															void closeStatusViewer();
 														},
@@ -741,7 +827,7 @@ export function StatusBar() {
 									<button
 										type="button"
 										tabIndex={-1}
-										aria-label="Status sebelumnya"
+										aria-label={t.prevStatus}
 										disabled={!canGoPrev}
 										onClick={() => goToStatus(activeIndex - 1, -1)}
 										className="absolute inset-y-20 left-0 z-10 w-1/3 cursor-pointer disabled:cursor-default"
@@ -749,7 +835,7 @@ export function StatusBar() {
 									<button
 										type="button"
 										tabIndex={-1}
-										aria-label="Status berikutnya"
+										aria-label={t.nextStatus}
 										onClick={() => goToStatus(activeIndex + 1, 1)}
 										className="absolute inset-y-20 right-0 z-10 w-1/3 cursor-pointer"
 									/>
@@ -832,7 +918,7 @@ export function StatusBar() {
 												{activeDisplayUsername}
 											</p>
 											<p className="text-[11px] text-white/75">
-												{activeStatus.timeAgo}
+												{activeTimeAgo}
 											</p>
 										</div>
 									</Link>
@@ -840,9 +926,7 @@ export function StatusBar() {
 									<div className="flex shrink-0 items-center gap-1">
 										<button
 											type="button"
-											aria-label={
-												isPaused ? "Lanjutkan status" : "Jeda status"
-											}
+											aria-label={isPaused ? t.resumeStatus : t.pauseStatus}
 											onClick={() => setIsPaused((prev) => !prev)}
 											className="inline-flex size-8 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20"
 										>
@@ -855,7 +939,7 @@ export function StatusBar() {
 
 										<button
 											type="button"
-											aria-label="Tutup status"
+											aria-label={t.closeStatus}
 											onClick={() => {
 												void closeStatusViewer();
 											}}
@@ -871,7 +955,7 @@ export function StatusBar() {
 							<div className="relative z-20 flex flex-col gap-3 p-4">
 								{(!activeStatus.isSelf ||
 									activeStatus.textPosition === "bottom") &&
-									activeStatus.caption && (
+									activeCaption && (
 										<AnimatePresence mode="wait">
 											<motion.p
 												key={activeStatus.id}
@@ -892,7 +976,7 @@ export function StatusBar() {
 												}}
 												className="text-sm leading-relaxed text-white drop-shadow-xs"
 											>
-												{renderRichText(activeStatus.caption, {
+												{renderRichText(activeCaption, {
 													onMentionClick: () => {
 														void closeStatusViewer();
 													},
@@ -942,7 +1026,7 @@ export function StatusBar() {
 											className="flex items-center gap-2"
 										>
 											<label htmlFor={replyInputId} className="sr-only">
-												Kirim pesan untuk {activeStatus.username}
+												{t.replyAriaPrefix} {activeStatus.username}
 											</label>
 											<input
 												id={replyInputId}
@@ -951,13 +1035,13 @@ export function StatusBar() {
 												onChange={(event) => setReplyDraft(event.target.value)}
 												onFocus={() => setIsInputFocused(true)}
 												onBlur={() => setIsInputFocused(false)}
-												placeholder={`Balas status ${activeStatus.username}...`}
+												placeholder={`${t.replyPlaceholderPrefix} ${activeStatus.username}...`}
 												className="h-10 min-w-0 flex-1 rounded-full border border-white/35 bg-black/40 px-4 text-xs text-white placeholder:text-white/70 backdrop-blur-xs transition-colors focus:border-white/75 focus:bg-black/55 focus-visible:outline-2 focus-visible:outline-white"
 											/>
 											<button
 												type="submit"
 												disabled={!replyDraft.trim()}
-												aria-label="Kirim pesan status"
+												aria-label={t.sendReply}
 												className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-950 transition-all hover:scale-105 active:scale-95 disabled:scale-100 disabled:opacity-45"
 											>
 												<Send aria-hidden="true" className="size-4" />
@@ -971,7 +1055,7 @@ export function StatusBar() {
 						{/* Next status button */}
 						<button
 							type="button"
-							aria-label="Status berikutnya"
+							aria-label={t.nextStatus}
 							disabled={!canGoNext}
 							onClick={() => goToStatus(activeIndex + 1, 1)}
 							className="absolute -right-12 z-20 hidden size-9 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"

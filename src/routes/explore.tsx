@@ -213,17 +213,20 @@ function ExplorePage() {
 		<main
 			id="main-content"
 			tabIndex={-1}
-			className="flex flex-1 justify-center px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
+			className="flex min-w-0 flex-1 justify-center overflow-x-clip px-3.5 pt-4 pb-20 outline-none sm:px-6 sm:py-6 lg:px-10 lg:py-8"
 		>
-			<div className="flex w-full max-w-[820px] flex-col gap-6">
-				<header className="space-y-4 border-b border-border pb-5">
-					<div className="flex flex-wrap items-start justify-between gap-4">
-						<div>
-							<h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-								<Compass aria-hidden="true" className="size-6" />
+			<div className="flex w-full min-w-0 max-w-[820px] flex-col gap-5 sm:gap-6">
+				<header className="space-y-3.5 border-b border-border pb-4 sm:space-y-4 sm:pb-5">
+					<div className="flex items-start justify-between gap-3 sm:gap-4">
+						<div className="min-w-0">
+							<h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+								<Compass
+									aria-hidden="true"
+									className="size-5 shrink-0 sm:size-6"
+								/>
 								<span>Jelajahi</span>
 							</h1>
-							<p className="mt-1 text-sm text-muted-foreground">
+							<p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">
 								Temukan postingan berdasarkan urutan, format, rasio, dan topik.
 							</p>
 						</div>
@@ -237,7 +240,7 @@ function ExplorePage() {
 								aria-controls={filterPanelId}
 								onClick={() => setIsFilterOpen((prev) => !prev)}
 								className={cn(
-									"inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold shadow-xs transition-colors",
+									"inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-xs transition-colors sm:h-10 sm:gap-2 sm:px-4 sm:text-sm",
 									isFilterOpen || activeFilterCount > 0
 										? "border-primary bg-primary text-primary-foreground"
 										: "border-input bg-card text-foreground hover:bg-muted",
@@ -255,7 +258,7 @@ function ExplorePage() {
 							{isFilterOpen && (
 								<div
 									id={filterPanelId}
-									className="absolute top-full right-0 z-30 mt-2 max-h-[72dvh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-3.5 text-popover-foreground shadow-xl"
+									className="absolute top-full right-0 z-30 mt-2 max-h-[72dvh] w-[min(19rem,calc(100vw-1.75rem))] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-3.5 text-popover-foreground shadow-xl"
 								>
 									{/* Sort */}
 									<div className="space-y-2">
@@ -274,7 +277,7 @@ function ExplorePage() {
 														aria-pressed={isActive}
 														onClick={() => setSortMode(option.id)}
 														className={cn(
-															"flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-left text-[11px] font-semibold transition-colors",
+															"flex min-h-10 items-center gap-1.5 rounded-xl border px-2.5 text-left text-[11px] font-semibold transition-colors sm:min-h-8",
 															isActive
 																? "border-primary bg-primary text-primary-foreground"
 																: "border-border bg-card text-foreground hover:bg-muted",
@@ -315,7 +318,7 @@ function ExplorePage() {
 														aria-pressed={isActive}
 														onClick={() => setMediaFilter(option.id)}
 														className={cn(
-															"flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+															"flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors sm:min-h-0",
 															isActive
 																? "bg-primary text-primary-foreground"
 																: "text-foreground hover:bg-muted",
@@ -356,7 +359,7 @@ function ExplorePage() {
 														aria-pressed={isActive}
 														onClick={() => setSelectedRatio(option.id)}
 														className={cn(
-															"inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-semibold tabular-nums transition-colors",
+															"inline-flex min-h-10 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-semibold tabular-nums transition-colors sm:min-h-8",
 															isActive
 																? "border-primary bg-primary text-primary-foreground"
 																: "border-border bg-card text-foreground hover:bg-muted",
@@ -391,7 +394,7 @@ function ExplorePage() {
 												aria-pressed={selectedTopic === "all"}
 												onClick={() => setSelectedTopic("all")}
 												className={cn(
-													"inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors",
+													"inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-colors sm:min-h-7 sm:px-2.5",
 													selectedTopic === "all"
 														? "border-primary bg-primary text-primary-foreground"
 														: "border-border bg-card text-foreground hover:bg-muted",
@@ -411,7 +414,7 @@ function ExplorePage() {
 														aria-pressed={isActive}
 														onClick={() => setSelectedTopic(tag)}
 														className={cn(
-															"inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors",
+															"inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold transition-colors sm:min-h-7 sm:px-2.5",
 															isActive
 																? "border-blue-600 bg-blue-600 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-neutral-950"
 																: "border-border bg-card text-blue-600 hover:bg-muted dark:text-sky-400",
@@ -433,7 +436,7 @@ function ExplorePage() {
 										aria-pressed={onlyFollowed}
 										onClick={() => setOnlyFollowed((prev) => !prev)}
 										className={cn(
-											"flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+											"flex min-h-10 w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-colors sm:min-h-0",
 											onlyFollowed
 												? "border-primary bg-primary text-primary-foreground"
 												: "border-border bg-card text-foreground hover:bg-muted",
@@ -443,9 +446,7 @@ function ExplorePage() {
 											aria-hidden="true"
 											className={cn(
 												"size-3.5 shrink-0",
-												onlyFollowed
-													? "text-current"
-													: "text-muted-foreground",
+												onlyFollowed ? "text-current" : "text-muted-foreground",
 											)}
 										/>
 										<span>Hanya akun yang diikuti</span>
@@ -457,7 +458,7 @@ function ExplorePage() {
 											<button
 												type="button"
 												onClick={handleResetFilters}
-												className="flex w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+												className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-0"
 											>
 												<RotateCcw aria-hidden="true" className="size-3.5" />
 												<span>Reset semua filter</span>
@@ -477,7 +478,7 @@ function ExplorePage() {
 									key={chip.key}
 									type="button"
 									onClick={chip.onRemove}
-									className="inline-flex min-h-7 items-center gap-1 rounded-full border border-border bg-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+									className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted sm:min-h-7"
 								>
 									<span>{chip.label}</span>
 									<X

@@ -144,7 +144,7 @@ function Home() {
 		<main
 			id="main-content"
 			tabIndex={-1}
-			className="flex min-w-0 flex-1 items-start justify-center overflow-x-clip px-3 pt-3 pb-20 outline-none sm:px-6 sm:pt-5 lg:px-10 lg:py-8"
+			className="flex min-w-0 flex-1 items-start justify-center overflow-x-clip px-3.5 pt-4 pb-20 outline-none sm:px-6 sm:py-6 lg:px-10 lg:py-8"
 		>
 			<div className="mx-auto flex w-full min-w-0 max-w-[960px] justify-center gap-8 lg:justify-between lg:gap-12">
 				<div className="flex w-full min-w-0 max-w-[480px] flex-col gap-6 sm:gap-8">

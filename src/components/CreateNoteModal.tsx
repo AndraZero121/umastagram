@@ -1,6 +1,7 @@
 import { MessageSquareText, Trash2, X } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { AppLanguage } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
 import {
@@ -12,6 +13,67 @@ import {
 
 const NOTE_EMOJIS = ["✨", "☕", "🎶", "🔥", "💖", "💤"];
 
+const NOTE_MODAL_COPY: Record<
+	AppLanguage,
+	{
+		title: string;
+		closeLabel: string;
+		previewFallback: string;
+		fieldLabel: string;
+		placeholder: string;
+		detectedPrefix: string;
+		deleteLabel: string;
+		cancelLabel: string;
+		submitLabel: string;
+		emptyWarning: string;
+		postedToast: string;
+		deletedToast: string;
+	}
+> = {
+	id: {
+		title: "Catatan Baru",
+		closeLabel: "Tutup catatan baru",
+		previewFallback: "Lagi ngopi sore di kafe...",
+		fieldLabel: "Pesan singkat",
+		placeholder: "Apa yang lagi kamu pikirkan? Tag dengan @akun",
+		detectedPrefix: "Terdeteksi:",
+		deleteLabel: "Hapus",
+		cancelLabel: "Batal",
+		submitLabel: "Pasang",
+		emptyWarning: "Tulis catatan singkat terlebih dahulu.",
+		postedToast: "Catatan baru dipasang!",
+		deletedToast: "Catatan dihapus.",
+	},
+	en: {
+		title: "New Note",
+		closeLabel: "Close new note",
+		previewFallback: "Grabbing afternoon coffee at the café...",
+		fieldLabel: "Short message",
+		placeholder: "What's on your mind? Tag with @user",
+		detectedPrefix: "Detected:",
+		deleteLabel: "Delete",
+		cancelLabel: "Cancel",
+		submitLabel: "Post",
+		emptyWarning: "Write a short note first.",
+		postedToast: "New note posted!",
+		deletedToast: "Note deleted.",
+	},
+	ja: {
+		title: "新しいノート",
+		closeLabel: "新しいノートを閉じる",
+		previewFallback: "カフェで午後のコーヒー中…",
+		fieldLabel: "ひとことメッセージ",
+		placeholder: "いまどうしてる？@ユーザー でメンション",
+		detectedPrefix: "検出:",
+		deleteLabel: "削除",
+		cancelLabel: "キャンセル",
+		submitLabel: "投稿",
+		emptyWarning: "ひとことメッセージを入力してください。",
+		postedToast: "新しいノートを投稿しました！",
+		deletedToast: "ノートを削除しました。",
+	},
+};
+
 export function CreateNoteModal() {
 	const isOpen = useUiStore((state) => state.activeCreateModal === "note");
 	const closeCreateModal = useUiStore((state) => state.closeCreateModal);
@@ -19,6 +81,8 @@ export function CreateNoteModal() {
 	const userNote = useUiStore((state) => state.userNote);
 	const setUserNote = useUiStore((state) => state.setUserNote);
 	const clearUserNote = useUiStore((state) => state.clearUserNote);
+	const language = useUiStore((state) => state.language);
+	const t = NOTE_MODAL_COPY[language];
 
 	const [draft, setDraft] = useState(userNote?.text ?? "");
 	const detectedSummary = [
@@ -58,12 +122,12 @@ export function CreateNoteModal() {
 		event.preventDefault();
 		const trimmed = draft.trim();
 		if (!trimmed) {
-			toast.warning("Tulis catatan singkat terlebih dahulu.");
+			toast.warning(t.emptyWarning);
 			return;
 		}
 		setUserNote(trimmed);
 		closeCreateModal();
-		toast.success("Catatan baru dipasang!");
+		toast.success(t.postedToast);
 	}
 
 	return (
@@ -80,12 +144,12 @@ export function CreateNoteModal() {
 						className="size-4 text-foreground"
 					/>
 					<h2 id={headingId} className="text-sm font-bold tracking-tight">
-						Catatan Baru
+						{t.title}
 					</h2>
 				</div>
 				<button
 					type="button"
-					aria-label="Tutup catatan baru"
+					aria-label={t.closeLabel}
 					onClick={closeCreateModal}
 					className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 				>
@@ -98,7 +162,7 @@ export function CreateNoteModal() {
 				<div className="flex flex-col items-center gap-2.5 py-2">
 					<div className="relative max-w-[230px] rounded-2xl border border-border bg-muted/40 px-4 py-2 text-center shadow-xs">
 						<p className="text-xs leading-snug text-foreground">
-							{draft.trim() || "Lagi ngopi sore di kafe..."}
+							{draft.trim() || t.previewFallback}
 						</p>
 						<span
 							aria-hidden="true"
@@ -111,7 +175,10 @@ export function CreateNoteModal() {
 							alt={currentUser.displayName}
 							width={64}
 							height={64}
-							className={cn("size-full object-cover", currentUser.avatarPosition)}
+							className={cn(
+								"size-full object-cover",
+								currentUser.avatarPosition,
+							)}
 						/>
 					</span>
 				</div>
@@ -122,7 +189,7 @@ export function CreateNoteModal() {
 							htmlFor={inputId}
 							className="text-xs font-semibold text-foreground"
 						>
-							Pesan singkat
+							{t.fieldLabel}
 						</label>
 						<span className="text-[11px] text-muted-foreground tabular-nums">
 							{draft.length}/60
@@ -134,12 +201,12 @@ export function CreateNoteModal() {
 						maxLength={60}
 						value={draft}
 						onChange={setDraft}
-						placeholder="Apa yang lagi kamu pikirkan? Tag dengan @akun"
+						placeholder={t.placeholder}
 						className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
 					/>
 					{detectedSummary && (
 						<p className="text-[11px] text-muted-foreground">
-							Terdeteksi: {renderRichText(detectedSummary)}
+							{t.detectedPrefix} {renderRichText(detectedSummary)}
 						</p>
 					)}
 				</div>
@@ -165,12 +232,12 @@ export function CreateNoteModal() {
 								clearUserNote();
 								setDraft("");
 								closeCreateModal();
-								toast.info("Catatan dihapus.");
+								toast.info(t.deletedToast);
 							}}
 							className="inline-flex min-h-8 items-center gap-1 rounded-full border border-destructive/35 px-3 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
 						>
 							<Trash2 aria-hidden="true" className="size-3.5" />
-							<span>Hapus</span>
+							<span>{t.deleteLabel}</span>
 						</button>
 					) : (
 						<span />
@@ -182,13 +249,13 @@ export function CreateNoteModal() {
 							onClick={closeCreateModal}
 							className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
 						>
-							Batal
+							{t.cancelLabel}
 						</button>
 						<button
 							type="submit"
 							className="inline-flex min-h-9 items-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
 						>
-							Pasang
+							{t.submitLabel}
 						</button>
 					</div>
 				</div>

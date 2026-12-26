@@ -7,7 +7,8 @@
 
 | Version | Status |
 | :--- | :---: |
-| `0.2.x` (`main`) | Supported |
+| `0.3.x` (`main`) | Supported |
+| `0.2.x` | Unsupported |
 | `0.1.x` | Unsupported |
 
 ## Reporting a Vulnerability
@@ -28,6 +29,7 @@
 | Practice | Implementation |
 | :--- | :--- |
 | **URL validation** | Profile links allow only `http:` / `https:` (`instagram.com` host check for Instagram field). |
+| **Minimal external calls** | Read-only IP country lookup (`ipapi.co` / `api.country.is`) runs only when no manual language preference is stored; zero IP or location data is saved. |
 | **No secrets** | Zero server API keys or credentials committed to the repository. |
 | **Headers** | Static response security headers configured in [vercel.json](./vercel.json). |
 

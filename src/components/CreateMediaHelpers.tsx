@@ -412,7 +412,6 @@ export function MentionTextarea({
 				placeholder={placeholder}
 				aria-autocomplete="list"
 				aria-controls={suggestions.length > 0 ? listboxId : undefined}
-				aria-expanded={suggestions.length > 0}
 				onChange={(event) => {
 					const nextVal = event.target.value;
 					const caret = event.target.selectionStart ?? nextVal.length;

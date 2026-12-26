@@ -4,6 +4,11 @@ import {
 	type PostMockupData,
 	USER_PROFILES,
 } from "#/data/mock-data";
+import {
+	type AppLanguage,
+	applyLanguage,
+	readInitialLanguage,
+} from "#/lib/i18n";
 import { mediaImage } from "#/lib/media";
 
 export type NavSection =
@@ -170,7 +175,8 @@ const INITIAL_ACTIVITIES: ActivityItem[] = [
 		username: "curren_chan",
 		kind: "reply",
 		action: "membalas komentarmu",
-		snippet: "Ehehe berarti gaooo-nya berhasil bikin Torena terpana ya~ (＞///＜)",
+		snippet:
+			"Ehehe berarti gaooo-nya berhasil bikin Torena terpana ya~ (＞///＜)",
 		contextText: "Pada komentarmu: Aduh serem banget~ (padahal imut banget!)",
 		timeAgo: "2 mnt",
 		avatarSrc: mediaImage("curren-chan-avatar.jpg"),
@@ -209,7 +215,8 @@ const INITIAL_ACTIVITIES: ActivityItem[] = [
 		kind: "reply",
 		action: "membalas komentarmu",
 		snippet: "Justru 1% itulah variabel paling menarik, Guinea Pig! 🧪",
-		contextText: "Pada komentarmu: Tachyon jangan pencet latihan speed dulu plis",
+		contextText:
+			"Pada komentarmu: Tachyon jangan pencet latihan speed dulu plis",
 		timeAgo: "1 jam",
 		avatarSrc: mediaImage("agnes-tachyon-avatar.jpg"),
 		avatarPosition: "object-[50%_28%]",
@@ -249,7 +256,8 @@ const INITIAL_ACTIVITIES: ActivityItem[] = [
 		kind: "reply",
 		action: "membalas komentarmu",
 		snippet: "Torena jangan ikut-ikutan Teio desuwa!! 😤",
-		contextText: "Pada komentarmu: Besok porsi latihan kardionya ditambah sedikit ya",
+		contextText:
+			"Pada komentarmu: Besok porsi latihan kardionya ditambah sedikit ya",
 		timeAgo: "8 jam",
 		avatarSrc: mediaImage("mejiro-mcqueen-avatar.png"),
 		avatarPosition: "object-[50%_22%]",
@@ -536,7 +544,10 @@ function sanitizeArray<T>(value: unknown): T[] {
 }
 
 function hasBlobMedia(post: PostMockupData): boolean {
-	if (post.videoSrc?.startsWith("blob:") || post.imageSrc?.startsWith("blob:")) {
+	if (
+		post.videoSrc?.startsWith("blob:") ||
+		post.imageSrc?.startsWith("blob:")
+	) {
 		return true;
 	}
 	if (post.mediaItems?.some((item) => item.src.startsWith("blob:"))) {
@@ -648,8 +659,12 @@ interface UiState {
 	isSidebarOpen: boolean;
 	activeSection: NavSection;
 	theme: ThemeMode;
+	language: AppLanguage;
 	activeCreateModal: CreateContentType | null;
 	focusedReelId: string | null;
+	isVideoMuted: boolean;
+	videoVolume: number;
+	lastVideoVolume: number;
 	currentUser: EditableUserProfile;
 	userPosts: PostMockupData[];
 	userStatuses: CustomStatusItem[];
@@ -663,9 +678,13 @@ interface UiState {
 	toggleSidebar: () => void;
 	setActiveSection: (section: NavSection) => void;
 	toggleTheme: () => void;
+	setLanguage: (language: AppLanguage) => void;
 	openCreateModal: (type: CreateContentType) => void;
 	closeCreateModal: () => void;
 	setFocusedReelId: (postId: string | null) => void;
+	setVideoMuted: (muted: boolean) => void;
+	setVideoVolume: (volume: number) => void;
+	toggleVideoMute: () => void;
 	addUserPost: (post: PostMockupData) => void;
 	addUserStatus: (status: CustomStatusItem) => void;
 	setUserNote: (text: string) => void;
@@ -704,8 +723,12 @@ export const useUiStore = create<UiState>((set, get) => ({
 	isSidebarOpen: false,
 	activeSection: "beranda",
 	theme: readInitialTheme(),
+	language: readInitialLanguage(),
 	activeCreateModal: null,
 	focusedReelId: null,
+	isVideoMuted: true,
+	videoVolume: 0.8,
+	lastVideoVolume: 0.8,
 	currentUser: initialPersisted.currentUser,
 	userPosts: initialPersisted.userPosts,
 	userStatuses: initialPersisted.userStatuses,
@@ -725,9 +748,56 @@ export const useUiStore = create<UiState>((set, get) => ({
 			applyTheme(nextTheme);
 			return { theme: nextTheme };
 		}),
+	setLanguage: (language) => {
+		applyLanguage(language);
+		set({ language });
+	},
 	openCreateModal: (type) => set({ activeCreateModal: type }),
 	closeCreateModal: () => set({ activeCreateModal: null }),
 	setFocusedReelId: (postId) => set({ focusedReelId: postId }),
+	setVideoMuted: (muted) =>
+		set((state) => ({
+			isVideoMuted: muted,
+			videoVolume: muted
+				? state.videoVolume
+				: state.videoVolume > 0
+					? state.videoVolume
+					: state.lastVideoVolume > 0
+						? state.lastVideoVolume
+						: 0.8,
+		})),
+	setVideoVolume: (volume) =>
+		set((state) => {
+			const clamped = Math.max(0, Math.min(1, volume));
+			if (clamped <= 0) {
+				return {
+					videoVolume: 0,
+					isVideoMuted: true,
+					lastVideoVolume:
+						state.videoVolume > 0 ? state.videoVolume : state.lastVideoVolume,
+				};
+			}
+			return {
+				videoVolume: clamped,
+				lastVideoVolume: clamped,
+				isVideoMuted: false,
+			};
+		}),
+	toggleVideoMute: () =>
+		set((state) => {
+			if (state.isVideoMuted || state.videoVolume <= 0) {
+				const restored =
+					state.lastVideoVolume > 0 ? state.lastVideoVolume : 0.8;
+				return {
+					isVideoMuted: false,
+					videoVolume: restored,
+				};
+			}
+			return {
+				isVideoMuted: true,
+				lastVideoVolume: state.videoVolume,
+			};
+		}),
 	addUserPost: (post) =>
 		set((state) => {
 			const userPosts = [post, ...state.userPosts];

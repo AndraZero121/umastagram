@@ -26,26 +26,56 @@ import likeColored from "#/assets/images/umastagram-like-colored.png";
 import umaLogo from "#/assets/images/umastagram-logo.png";
 import {
 	appendCommentOrReply,
-	countAllComments,
 	CURRENT_USER_USERNAME,
+	countAllComments,
 	getProfileByUsername,
 	getUmaAutoReply,
 	MOCKUP_POSTS,
-	pickReplyAuthor,
 	type PostComment,
 	type PostMockupData,
+	pickReplyAuthor,
 	USER_PROFILES,
 } from "#/data/mock-data";
+import { getLocalizedProfileBio } from "#/data/mock-translations";
+import type { AppLanguage } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
+
+const PROFILE_NOTE_COPY: Record<
+	AppLanguage,
+	{
+		editNote: string;
+		avatarMenuAria: string;
+		newStatus: string;
+		newNote: string;
+	}
+> = {
+	id: {
+		editNote: "Ubah atau hapus catatan",
+		avatarMenuAria: "Buat status atau catatan baru",
+		newStatus: "Bikin status baru",
+		newNote: "Bikin catatan baru",
+	},
+	en: {
+		editNote: "Edit or delete note",
+		avatarMenuAria: "Create a new status or note",
+		newStatus: "Create new status",
+		newNote: "Create new note",
+	},
+	ja: {
+		editNote: "ノートを編集または削除",
+		avatarMenuAria: "新しいステータスまたはノートを作成",
+		newStatus: "新しいステータスを作成",
+		newNote: "新しいノートを作成",
+	},
+};
+
 import {
+	DEFAULT_CURRENT_USER,
 	formatInstagramLabel,
 	formatLinkHostname,
 	useUiStore,
 } from "#/stores/use-ui-store";
-import {
-	type NewCommentPayload,
-	PostCommentsModal,
-} from "./PostCommentsModal";
+import { type NewCommentPayload, PostCommentsModal } from "./PostCommentsModal";
 
 const compactNumber = new Intl.NumberFormat("id-ID", {
 	notation: "compact",
@@ -61,18 +91,33 @@ export function ProfileView({ username }: ProfileViewProps) {
 	const baseProfile = getProfileByUsername(username);
 	const isOwnProfile = username === CURRENT_USER_USERNAME;
 	const currentUser = useUiStore((state) => state.currentUser);
+	const language = useUiStore((state) => state.language);
 	const profile = baseProfile
 		? isOwnProfile
 			? {
 					...baseProfile,
 					username: currentUser.handle,
 					displayName: currentUser.displayName,
-					bio: currentUser.bio,
+					bio:
+						currentUser.bio === DEFAULT_CURRENT_USER.bio
+							? getLocalizedProfileBio(
+									CURRENT_USER_USERNAME,
+									currentUser.bio,
+									language,
+								)
+							: currentUser.bio,
 					badge: currentUser.badge || undefined,
 					avatarSrc: currentUser.avatarSrc,
 					avatarPosition: currentUser.avatarPosition,
 				}
-			: baseProfile
+			: {
+					...baseProfile,
+					bio: getLocalizedProfileBio(
+						baseProfile.username,
+						baseProfile.bio,
+						language,
+					),
+				}
 		: null;
 
 	const isFollowing = useUiStore(
@@ -177,7 +222,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 			<main
 				id="main-content"
 				tabIndex={-1}
-				className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center outline-none"
+				className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 overflow-x-clip px-3.5 pt-4 pb-20 text-center outline-none sm:px-6 sm:py-16"
 			>
 				<span className="flex size-16 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
 					<User aria-hidden="true" className="size-7" />
@@ -414,18 +459,18 @@ export function ProfileView({ username }: ProfileViewProps) {
 			<main
 				id="main-content"
 				tabIndex={-1}
-				className="flex flex-1 justify-center px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
+				className="flex min-w-0 flex-1 justify-center overflow-x-clip px-3.5 pt-4 pb-20 outline-none sm:px-6 sm:py-6 lg:px-10 lg:py-8"
 			>
-				<div className="flex w-full max-w-[820px] flex-col gap-8">
+				<div className="flex w-full min-w-0 max-w-[820px] flex-col gap-6 sm:gap-8">
 					{/* Profile header */}
-					<section className="flex flex-col items-center gap-6 pt-3 sm:flex-row sm:items-start sm:gap-10">
+					<section className="flex flex-col items-center gap-5 pt-2 sm:flex-row sm:items-start sm:gap-10 sm:pt-3">
 						{isOwnProfile ? (
 							<div ref={avatarMenuRef} className="relative shrink-0">
 								{userNote && (
 									<button
 										type="button"
 										onClick={() => openCreateModal("note")}
-										title="Ubah atau hapus catatan"
+										title={PROFILE_NOTE_COPY[language].editNote}
 										className="absolute -top-5 left-1/2 z-10 max-w-[140px] -translate-x-1/2 truncate rounded-full border border-border bg-popover px-2.5 py-1 text-[11px] font-medium text-popover-foreground shadow-sm transition-transform hover:scale-105"
 									>
 										{userNote.text}
@@ -437,7 +482,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 									type="button"
 									aria-expanded={isAvatarMenuOpen}
 									aria-controls={avatarMenuId}
-									aria-label="Buat status atau catatan baru"
+									aria-label={PROFILE_NOTE_COPY[language].avatarMenuAria}
 									onClick={() => setIsAvatarMenuOpen((prev) => !prev)}
 									className="group flex size-24 overflow-hidden rounded-full border border-border bg-white/90 shadow-xs transition-transform hover:scale-[1.03] active:scale-[0.98] sm:size-28"
 								>
@@ -477,7 +522,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 												aria-hidden="true"
 												className="size-4 shrink-0 text-muted-foreground"
 											/>
-											<span>Bikin status baru</span>
+											<span>{PROFILE_NOTE_COPY[language].newStatus}</span>
 										</button>
 										<button
 											type="button"
@@ -491,7 +536,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 												aria-hidden="true"
 												className="size-4 shrink-0 text-muted-foreground"
 											/>
-											<span>Bikin catatan baru</span>
+											<span>{PROFILE_NOTE_COPY[language].newNote}</span>
 										</button>
 									</div>
 								)}
@@ -533,19 +578,16 @@ export function ProfileView({ username }: ProfileViewProps) {
 										<>
 											<Link
 												to="/settings"
-												className="inline-flex h-7 items-center rounded-full border border-border bg-card px-3.5 text-xs leading-none font-semibold transition-colors hover:bg-muted sm:h-8 sm:px-4"
+												className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs leading-none font-semibold transition-colors hover:bg-muted sm:h-8 sm:px-4"
 											>
 												Edit profil
 											</Link>
 											<Link
 												to="/settings"
 												aria-label="Pengaturan"
-												className="inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted sm:size-8"
+												className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted sm:size-8"
 											>
-												<Settings
-													aria-hidden="true"
-													className="size-3.5 sm:size-4"
-												/>
+												<Settings aria-hidden="true" className="size-4" />
 											</Link>
 										</>
 									) : (
@@ -554,7 +596,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 											aria-pressed={isFollowing}
 											onClick={handleFollowClick}
 											className={cn(
-												"inline-flex h-7 items-center rounded-full px-4 text-xs leading-none font-semibold transition-colors sm:h-8 sm:px-4.5",
+												"inline-flex h-9 items-center rounded-full px-4.5 text-xs leading-none font-semibold transition-colors sm:h-8",
 												isFollowing
 													? "border border-border bg-muted text-foreground hover:bg-accent"
 													: "bg-primary text-primary-foreground hover:opacity-90",
@@ -573,12 +615,9 @@ export function ProfileView({ username }: ProfileViewProps) {
 											aria-controls={accountMenuId}
 											aria-label="Menu akun"
 											onClick={() => setIsAccountMenuOpen((prev) => !prev)}
-											className="inline-flex size-7 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted sm:size-8"
+											className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted sm:size-8"
 										>
-											<MoreHorizontal
-												aria-hidden="true"
-												className="size-4"
-											/>
+											<MoreHorizontal aria-hidden="true" className="size-4" />
 										</button>
 
 										{isAccountMenuOpen && (
@@ -706,7 +745,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 							</div>
 
 							{/* Stats */}
-							<div className="flex items-center gap-6 text-sm tabular-nums">
+							<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px] tabular-nums sm:justify-start sm:gap-6 sm:text-sm">
 								<p>
 									<strong className="font-bold text-foreground">
 										{exactNumber.format(userPosts.length)}
@@ -781,8 +820,8 @@ export function ProfileView({ username }: ProfileViewProps) {
 					</section>
 
 					{/* Posts section */}
-					<section className="border-t border-border pt-6">
-						<div className="mb-5 flex items-center gap-2 text-xs font-semibold tracking-wider text-foreground uppercase">
+					<section className="border-t border-border pt-5 sm:pt-6">
+						<div className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-wider text-foreground uppercase sm:mb-5">
 							<Grid3x3 aria-hidden="true" className="size-4" />
 							<span>Postingan</span>
 						</div>
@@ -830,6 +869,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 													src={post.videoSrc}
 													muted
 													playsInline
+													preload="metadata"
 													style={{
 														filter: post.mediaFilterStyle,
 														transform: post.mediaZoom

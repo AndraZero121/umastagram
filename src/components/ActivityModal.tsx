@@ -3,6 +3,7 @@ import {
 	Bell,
 	CheckCheck,
 	CornerDownRight,
+	LayoutGrid,
 	MessageCircle,
 	User,
 	UserPlus,
@@ -16,29 +17,110 @@ import {
 	CURRENT_USER_USERNAME,
 	getUmaAutoReply,
 	MOCKUP_POSTS,
-	pickReplyAuthor,
 	type PostComment,
 	type PostMockupData,
+	pickReplyAuthor,
 	USER_PROFILES,
 } from "#/data/mock-data";
+import { getLocalizedActivityItem } from "#/data/mock-translations";
+import type { AppLanguage } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import { type ActivityKind, useUiStore } from "#/stores/use-ui-store";
-import {
-	type NewCommentPayload,
-	PostCommentsModal,
-} from "./PostCommentsModal";
+import { type NewCommentPayload, PostCommentsModal } from "./PostCommentsModal";
 
 type ActivityFilter = "all" | ActivityKind;
 
-const FILTER_OPTIONS: {
-	id: ActivityFilter;
-	label: string;
-}[] = [
-	{ id: "all", label: "Semua" },
-	{ id: "reply", label: "Balasan" },
-	{ id: "comment", label: "Komentar" },
-	{ id: "like", label: "Suka" },
-	{ id: "follow", label: "Ikuti" },
+const ACTIVITY_MODAL_COPY: Record<
+	AppLanguage,
+	{
+		title: string;
+		newSuffix: string;
+		markAllRead: string;
+		closeLabel: string;
+		newBadge: string;
+		emptyTitle: string;
+		emptyDescription: string;
+		viewProfilePrefix: string;
+		openPostPrefix: string;
+		savedToast: string;
+		unsavedToast: string;
+		sharedToastPrefix: string;
+		filters: Record<ActivityFilter, string>;
+	}
+> = {
+	id: {
+		title: "Aktivitas",
+		newSuffix: "baru",
+		markAllRead: "Tandai dibaca",
+		closeLabel: "Tutup aktivitas",
+		newBadge: "Baru",
+		emptyTitle: "Belum ada aktivitas di kategori ini",
+		emptyDescription:
+			"Coba pilih filter lain atau berinteraksi dengan komentar dan postingan.",
+		viewProfilePrefix: "Lihat profil",
+		openPostPrefix: "Buka postingan terkait aktivitas",
+		savedToast: "Postingan disimpan.",
+		unsavedToast: "Postingan dihapus dari tersimpan.",
+		sharedToastPrefix: "Dibagikan ke",
+		filters: {
+			all: "Semua",
+			reply: "Balasan",
+			comment: "Komentar",
+			like: "Suka",
+			follow: "Ikuti",
+		},
+	},
+	en: {
+		title: "Activity",
+		newSuffix: "new",
+		markAllRead: "Mark all read",
+		closeLabel: "Close activity",
+		newBadge: "New",
+		emptyTitle: "No activity in this category yet",
+		emptyDescription: "Try another filter or interact with comments and posts.",
+		viewProfilePrefix: "View profile",
+		openPostPrefix: "Open post related to activity from",
+		savedToast: "Post saved.",
+		unsavedToast: "Removed from saved posts.",
+		sharedToastPrefix: "Shared to",
+		filters: {
+			all: "All",
+			reply: "Replies",
+			comment: "Comments",
+			like: "Likes",
+			follow: "Follows",
+		},
+	},
+	ja: {
+		title: "アクティビティ",
+		newSuffix: "件の新着",
+		markAllRead: "すべて既読",
+		closeLabel: "アクティビティを閉じる",
+		newBadge: "新着",
+		emptyTitle: "このカテゴリのアクティビティはまだありません",
+		emptyDescription:
+			"別のフィルターを選ぶか、コメントや投稿にリアクションしてみてください。",
+		viewProfilePrefix: "プロフィールを表示:",
+		openPostPrefix: "関連する投稿を開く:",
+		savedToast: "投稿を保存しました。",
+		unsavedToast: "保存から削除しました。",
+		sharedToastPrefix: "シェアしました:",
+		filters: {
+			all: "すべて",
+			reply: "返信",
+			comment: "コメント",
+			like: "いいね",
+			follow: "フォロー",
+		},
+	},
+};
+
+const FILTER_IDS: ActivityFilter[] = [
+	"all",
+	"reply",
+	"comment",
+	"like",
+	"follow",
 ];
 
 export function ActivityBadge({ kind }: { kind: ActivityKind }) {
@@ -109,6 +191,8 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 	const savedPosts = useUiStore((state) => state.savedPosts);
 	const toggleLike = useUiStore((state) => state.toggleLike);
 	const toggleSave = useUiStore((state) => state.toggleSave);
+	const language = useUiStore((state) => state.language);
+	const t = ACTIVITY_MODAL_COPY[language];
 	const navigate = useNavigate();
 
 	const [filter, setFilter] = useState<ActivityFilter>("all");
@@ -173,10 +257,7 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 		return () => dialog.removeEventListener("click", handleBackdropClick);
 	}, [onClose]);
 
-	const allPosts = useMemo(
-		() => [...userPosts, ...MOCKUP_POSTS],
-		[userPosts],
-	);
+	const allPosts = useMemo(() => [...userPosts, ...MOCKUP_POSTS], [userPosts]);
 
 	const unreadCount = useMemo(
 		() => activities.filter((item) => item.unread).length,
@@ -205,7 +286,11 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 		[activities, filter],
 	);
 
-	function handleOpenActivity(activityId: string, username: string, postId?: string) {
+	function handleOpenActivity(
+		activityId: string,
+		username: string,
+		postId?: string,
+	) {
 		markActivityRead(activityId);
 		if (postId) {
 			const post = allPosts.find((p) => p.id === postId);
@@ -339,11 +424,11 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 							strokeWidth={2.2}
 						/>
 						<h2 id={titleId} className="text-base font-bold tracking-tight">
-							Aktivitas
+							{t.title}
 						</h2>
 						{unreadCount > 0 && (
 							<span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#c13584] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
-								{unreadCount} baru
+								{unreadCount} {t.newSuffix}
 							</span>
 						)}
 					</div>
@@ -356,12 +441,12 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 							className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-45"
 						>
 							<CheckCheck aria-hidden="true" className="size-3.5" />
-							<span>Tandai dibaca</span>
+							<span>{t.markAllRead}</span>
 						</button>
 						<button
 							type="button"
 							onClick={onClose}
-							aria-label="Tutup aktivitas"
+							aria-label={t.closeLabel}
 							className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 						>
 							<X aria-hidden="true" className="size-5" />
@@ -369,34 +454,50 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 					</div>
 				</header>
 
-				{/* Filter chips */}
-				<div className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-4 py-2.5 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden">
-					{FILTER_OPTIONS.map((option) => {
-						const isSelected = filter === option.id;
+				{/* Icon-only filter buttons */}
+				<div className="flex items-center gap-2 border-b border-border px-4 py-2.5 sm:px-5">
+					{FILTER_IDS.map((filterId) => {
+						const isSelected = filter === filterId;
+						const label = `${t.filters[filterId]} (${countByFilter[filterId]})`;
 						return (
 							<button
-								key={option.id}
+								key={filterId}
 								type="button"
 								aria-pressed={isSelected}
-								onClick={() => setFilter(option.id)}
+								aria-label={label}
+								title={label}
+								onClick={() => setFilter(filterId)}
 								className={cn(
-									"inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+									"inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors sm:size-9",
 									isSelected
-										? "bg-primary text-primary-foreground"
+										? "bg-primary text-primary-foreground shadow-xs"
 										: "border border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
 								)}
 							>
-								<span>{option.label}</span>
-								<span
-									className={cn(
-										"text-[10px] tabular-nums",
-										isSelected
-											? "text-primary-foreground/80"
-											: "text-muted-foreground/80",
-									)}
-								>
-									{countByFilter[option.id]}
-								</span>
+								{filterId === "all" && (
+									<LayoutGrid aria-hidden="true" className="size-4" />
+								)}
+								{filterId === "reply" && (
+									<CornerDownRight aria-hidden="true" className="size-4" />
+								)}
+								{filterId === "comment" && (
+									<MessageCircle aria-hidden="true" className="size-4" />
+								)}
+								{filterId === "like" && (
+									<img
+										src={likeColored}
+										alt=""
+										width={18}
+										height={18}
+										className={cn(
+											"size-[18px] object-contain transition-opacity",
+											!isSelected && "opacity-65 grayscale",
+										)}
+									/>
+								)}
+								{filterId === "follow" && (
+									<UserPlus aria-hidden="true" className="size-4" />
+								)}
 							</button>
 						);
 					})}
@@ -406,90 +507,48 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3">
 					{filteredActivities.length > 0 ? (
 						<ul className="flex flex-col gap-1">
-							{filteredActivities.map((activity) => (
-								<li key={activity.id}>
-									<div
-										className={cn(
-											"flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/80",
-											activity.unread && "bg-muted/45",
-										)}
-									>
-										<Link
-											to="/profile/$username"
-											params={{ username: activity.username }}
-											onClick={() => {
-												markActivityRead(activity.id);
-												onClose();
-											}}
-											aria-label={`Lihat profil ${activity.username}`}
-											className="relative shrink-0 rounded-full"
+							{filteredActivities.map((activity) => {
+								const localized = getLocalizedActivityItem(activity, language);
+								return (
+									<li key={activity.id}>
+										<div
+											className={cn(
+												"flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-muted/80",
+												activity.unread && "bg-muted/45",
+											)}
 										>
-											{activity.avatarSrc ? (
-												<span className="flex size-10 overflow-hidden rounded-full border border-border bg-white/85">
-													<img
-														src={activity.avatarSrc}
-														alt=""
-														width={40}
-														height={40}
-														loading="lazy"
-														className={cn(
-															"size-full object-cover",
-															activity.avatarPosition ?? "object-center",
-														)}
-													/>
-												</span>
-											) : (
-												<span className="flex size-10 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-													<User aria-hidden="true" className="size-4" />
-												</span>
-											)}
-											<ActivityBadge kind={activity.kind} />
-										</Link>
-
-										<button
-											type="button"
-											onClick={() =>
-												handleOpenActivity(
-													activity.id,
-													activity.username,
-													activity.postId,
-												)
-											}
-											className="min-w-0 flex-1 text-left"
-										>
-											<p className="text-[13px] leading-snug text-foreground">
-												<span className="font-semibold">
-													{activity.username}
-												</span>{" "}
-												<span className="text-muted-foreground">
-													{activity.action}
-												</span>
-											</p>
-											{activity.snippet && (
-												<p className="mt-0.5 text-xs leading-snug text-foreground/90">
-													&ldquo;{activity.snippet}&rdquo;
-												</p>
-											)}
-											{activity.contextText && (
-												<p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-													{activity.contextText}
-												</p>
-											)}
-											<p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground/85">
-												<span>{activity.timeAgo}</span>
-												{activity.unread && (
-													<span className="inline-flex items-center gap-1 font-semibold text-[#c13584]">
-														<span
-															aria-hidden="true"
-															className="size-1.5 rounded-full bg-[#c13584]"
+											<Link
+												to="/profile/$username"
+												params={{ username: activity.username }}
+												onClick={() => {
+													markActivityRead(activity.id);
+													onClose();
+												}}
+												aria-label={`${t.viewProfilePrefix} ${activity.username}`}
+												className="relative shrink-0 rounded-full"
+											>
+												{activity.avatarSrc ? (
+													<span className="flex size-10 overflow-hidden rounded-full border border-border bg-white/85">
+														<img
+															src={activity.avatarSrc}
+															alt=""
+															width={40}
+															height={40}
+															loading="lazy"
+															className={cn(
+																"size-full object-cover",
+																activity.avatarPosition ?? "object-center",
+															)}
 														/>
-														Baru
+													</span>
+												) : (
+													<span className="flex size-10 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+														<User aria-hidden="true" className="size-4" />
 													</span>
 												)}
-											</p>
-										</button>
+												<ActivityBadge kind={activity.kind} />
+											</Link>
 
-										{activity.thumbSrc ? (
 											<button
 												type="button"
 												onClick={() =>
@@ -499,38 +558,82 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 														activity.postId,
 													)
 												}
-												aria-label={`Buka postingan terkait aktivitas ${activity.username}`}
-												className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-muted transition-opacity hover:opacity-85"
+												className="min-w-0 flex-1 text-left"
 											>
-												<img
-													src={activity.thumbSrc}
-													alt=""
-													width={44}
-													height={44}
-													loading="lazy"
-													className="size-full object-cover"
-												/>
+												<p className="text-[13px] leading-snug text-foreground">
+													<span className="font-semibold">
+														{activity.username}
+													</span>{" "}
+													<span className="text-muted-foreground">
+														{localized.action}
+													</span>
+												</p>
+												{localized.snippet && (
+													<p className="mt-0.5 text-xs leading-snug text-foreground/90">
+														&ldquo;{localized.snippet}&rdquo;
+													</p>
+												)}
+												{localized.contextText && (
+													<p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+														{localized.contextText}
+													</p>
+												)}
+												<p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground/85">
+													<span>{localized.timeAgo}</span>
+													{activity.unread && (
+														<span className="inline-flex items-center gap-1 font-semibold text-[#c13584]">
+															<span
+																aria-hidden="true"
+																className="size-1.5 rounded-full bg-[#c13584]"
+															/>
+															{t.newBadge}
+														</span>
+													)}
+												</p>
 											</button>
-										) : (
-											activity.unread && (
-												<span
-													aria-hidden="true"
-													className="mt-2 size-2 shrink-0 rounded-full bg-[#c13584]"
-												/>
-											)
-										)}
-									</div>
-								</li>
-							))}
+
+											{activity.thumbSrc ? (
+												<button
+													type="button"
+													onClick={() =>
+														handleOpenActivity(
+															activity.id,
+															activity.username,
+															activity.postId,
+														)
+													}
+													aria-label={`${t.openPostPrefix} ${activity.username}`}
+													className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-muted transition-opacity hover:opacity-85"
+												>
+													<img
+														src={activity.thumbSrc}
+														alt=""
+														width={44}
+														height={44}
+														loading="lazy"
+														className="size-full object-cover"
+													/>
+												</button>
+											) : (
+												activity.unread && (
+													<span
+														aria-hidden="true"
+														className="mt-2 size-2 shrink-0 rounded-full bg-[#c13584]"
+													/>
+												)
+											)}
+										</div>
+									</li>
+								);
+							})}
 						</ul>
 					) : (
 						<div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
 							<p className="text-sm font-semibold text-foreground">
-								Belum ada aktivitas di kategori ini
+								{t.emptyTitle}
 							</p>
 							<p className="text-xs text-muted-foreground">
-								Coba pilih filter lain atau berinteraksi dengan komentar dan
-								postingan.
+								{t.emptyDescription}
 							</p>
 						</div>
 					)}
@@ -550,18 +653,14 @@ export function ActivityModal({ open, onClose }: ActivityModalProps) {
 					onToggleLike={() => toggleLike(selectedPost.id)}
 					onToggleSave={() => {
 						const next = toggleSave(selectedPost.id);
-						toast.success(
-							next
-								? "Postingan disimpan."
-								: "Postingan dihapus dari tersimpan.",
-						);
+						toast.success(next ? t.savedToast : t.unsavedToast);
 					}}
 					onShare={(platform) => {
 						setShareDeltaMap((prev) => ({
 							...prev,
 							[selectedPost.id]: (prev[selectedPost.id] ?? 0) + 1,
 						}));
-						toast.success(`Dibagikan ke ${platform} (mockup).`);
+						toast.success(`${t.sharedToastPrefix} ${platform} (mockup).`);
 					}}
 					onDirectShared={(count) =>
 						setShareDeltaMap((prev) => ({

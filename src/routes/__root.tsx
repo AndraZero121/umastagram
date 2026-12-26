@@ -2,11 +2,13 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { MotionConfig } from "motion/react";
+import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { AppSidebar } from "#/components/AppSidebar";
 import { ChatWidget } from "#/components/ChatWidget";
 import { DisclaimerModal } from "#/components/DisclaimerModal";
-import { useUiStore } from "#/stores/use-ui-store";
+import { detectLanguageByIp, hasSavedLanguage } from "#/lib/i18n";
+import { type ThemeMode, useUiStore } from "#/stores/use-ui-store";
 
 import "../styles.css";
 
@@ -16,6 +18,45 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	const theme = useUiStore((state) => state.theme);
+
+	useEffect(() => {
+		if (
+			typeof window === "undefined" ||
+			typeof window.matchMedia !== "function"
+		) {
+			return;
+		}
+		const media = window.matchMedia("(prefers-color-scheme: dark)");
+		const syncSystemTheme = (isDark: boolean) => {
+			try {
+				if (localStorage.getItem("umastagram-theme")) return;
+			} catch {
+				// Abaikan jika penyimpanan lokal dibatasi browser.
+			}
+			const nextTheme: ThemeMode = isDark ? "dark" : "light";
+			document.documentElement.classList.toggle("dark", isDark);
+			useUiStore.setState({ theme: nextTheme });
+		};
+		syncSystemTheme(media.matches);
+		const handleChange = (event: MediaQueryListEvent) => {
+			syncSystemTheme(event.matches);
+		};
+		media.addEventListener("change", handleChange);
+		return () => media.removeEventListener("change", handleChange);
+	}, []);
+
+	useEffect(() => {
+		if (hasSavedLanguage()) return;
+		let cancelled = false;
+		void detectLanguageByIp().then((detected) => {
+			if (cancelled || hasSavedLanguage()) return;
+			document.documentElement.lang = detected;
+			useUiStore.setState({ language: detected });
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	return (
 		<MotionConfig reducedMotion="user">

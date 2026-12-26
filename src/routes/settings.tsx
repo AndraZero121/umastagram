@@ -4,6 +4,7 @@ import {
 	Check,
 	ChevronRight,
 	ExternalLink,
+	Globe,
 	Link2,
 	Lock,
 	Moon,
@@ -22,6 +23,8 @@ import {
 } from "react";
 import { siInstagram } from "simple-icons";
 import { toast } from "sonner";
+import { LanguageFlag } from "#/components/LanguageFlag";
+import { LANGUAGE_OPTIONS, SETTINGS_COPY } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import {
 	DEFAULT_CURRENT_USER,
@@ -55,9 +58,12 @@ function sanitizeHandleInput(raw: string): string {
 function SettingsPage() {
 	const theme = useUiStore((state) => state.theme);
 	const toggleTheme = useUiStore((state) => state.toggleTheme);
+	const language = useUiStore((state) => state.language);
+	const setLanguage = useUiStore((state) => state.setLanguage);
 	const currentUser = useUiStore((state) => state.currentUser);
 	const updateCurrentUser = useUiStore((state) => state.updateCurrentUser);
 	const resetMockData = useUiStore((state) => state.resetMockData);
+	const t = SETTINGS_COPY[language];
 
 	const [displayName, setDisplayName] = useState(currentUser.displayName);
 	const [handle, setHandle] = useState(currentUser.handle);
@@ -114,11 +120,11 @@ function SettingsPage() {
 		if (!file) return;
 
 		if (!file.type.startsWith("image/")) {
-			toast.warning("Pilih file gambar (JPG, PNG, WebP, atau GIF).");
+			toast.warning(t.toastInvalidImage);
 			return;
 		}
 		if (file.size > MAX_AVATAR_BYTES) {
-			toast.warning("Ukuran foto maksimal 1,5 MB agar bisa disimpan lokal.");
+			toast.warning(t.toastImageTooBig);
 			return;
 		}
 
@@ -130,7 +136,7 @@ function SettingsPage() {
 			}
 		};
 		reader.onerror = () => {
-			toast.error("Gagal membaca file foto.");
+			toast.error(t.toastReadError);
 		};
 		reader.readAsDataURL(file);
 	}
@@ -163,11 +169,11 @@ function SettingsPage() {
 		const rawInstagram = instagramUrl.trim();
 
 		if (!nextName) {
-			toast.warning("Nama tampilan tidak boleh kosong.");
+			toast.warning(t.toastEmptyName);
 			return;
 		}
 		if (!nextHandle) {
-			toast.warning("Handle tidak boleh kosong.");
+			toast.warning(t.toastEmptyHandle);
 			return;
 		}
 
@@ -175,7 +181,7 @@ function SettingsPage() {
 			? normalizeSafeExternalUrl(rawCustomUrl)
 			: "";
 		if (rawCustomUrl && !nextCustomUrl) {
-			toast.warning("Link khusus tidak valid. Gunakan URL http:// atau https://.");
+			toast.warning(t.toastInvalidCustomUrl);
 			return;
 		}
 
@@ -183,9 +189,7 @@ function SettingsPage() {
 			? normalizeInstagramUrl(rawInstagram)
 			: "";
 		if (rawInstagram && !nextInstagramUrl) {
-			toast.warning(
-				"Link Instagram tidak valid. Masukkan @username atau tautan instagram.com.",
-			);
+			toast.warning(t.toastInvalidInstagram);
 			return;
 		}
 
@@ -200,53 +204,56 @@ function SettingsPage() {
 			avatarSrc,
 			avatarPosition,
 		});
-		toast.success("Perubahan profil disimpan.");
+		toast.success(t.toastProfileSaved);
 	}
 
 	return (
 		<main
 			id="main-content"
 			tabIndex={-1}
-			className="flex flex-1 justify-center px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
+			className="flex min-w-0 flex-1 justify-center overflow-x-clip px-3.5 pt-4 pb-20 outline-none sm:px-6 sm:py-6 lg:px-10 lg:py-8"
 		>
-			<div className="flex w-full max-w-[680px] flex-col gap-6">
-				<header className="border-b border-border pb-5">
-					<h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-						<Settings aria-hidden="true" className="size-6" />
-						<span>Settings</span>
+			<div className="flex w-full min-w-0 max-w-[680px] flex-col gap-5 sm:gap-6">
+				<header className="border-b border-border pb-4 sm:pb-5">
+					<h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+						<Settings
+							aria-hidden="true"
+							className="size-5 shrink-0 sm:size-6"
+						/>
+						<span>{t.title}</span>
 					</h1>
-					<p className="mt-1 text-sm text-muted-foreground">
-						Ubah profil, tautan, tampilan, dan preferensi lokal Umastagram.
+					<p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">
+						{t.subtitle}
 					</p>
 				</header>
 
 				{/* Edit Profile */}
-				<section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+				<section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<div>
+						<div className="min-w-0">
 							<h2 className="text-sm font-semibold text-foreground">
-								Edit Profil
+								{t.editProfileTitle}
 							</h2>
 							<p className="text-xs text-muted-foreground">
-								Perubahan langsung diterapkan di sidebar, profil, dan komentar.
+								{t.editProfileDesc}
 							</p>
 						</div>
 						<Link
 							to="/profile"
-							className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+							className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-8 sm:px-3"
 						>
-							<span>Lihat profil</span>
+							<span>{t.viewProfile}</span>
 							<ExternalLink aria-hidden="true" className="size-3.5" />
 						</Link>
 					</div>
 
-					<form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+					<form onSubmit={handleSaveProfile} className="mt-4 space-y-4 sm:mt-5">
 						{/* Avatar picker */}
-						<div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted/35 p-3.5">
-							<span className="flex size-16 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+						<div className="flex flex-wrap items-center gap-3.5 rounded-xl border border-border bg-muted/35 p-3 sm:gap-4 sm:p-3.5">
+							<span className="flex size-14 shrink-0 overflow-hidden rounded-full border border-border bg-muted sm:size-16">
 								<img
 									src={avatarSrc}
-									alt={displayName || "Foto profil"}
+									alt={displayName || t.photoAlt}
 									width={64}
 									height={64}
 									className={cn("size-full object-cover", avatarPosition)}
@@ -274,20 +281,20 @@ function SettingsPage() {
 									<button
 										type="button"
 										onClick={() => fileInputRef.current?.click()}
-										className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+										className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:min-h-8"
 									>
 										<Camera aria-hidden="true" className="size-3.5" />
-										<span>Ganti foto</span>
+										<span>{t.changePhoto}</span>
 									</button>
 
 									{isCustomAvatar && (
 										<button
 											type="button"
 											onClick={handleResetAvatar}
-											className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+											className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-8 sm:px-3"
 										>
 											<RotateCcw aria-hidden="true" className="size-3.5" />
-											<span>Reset foto</span>
+											<span>{t.resetPhoto}</span>
 										</button>
 									)}
 								</div>
@@ -302,7 +309,7 @@ function SettingsPage() {
 										htmlFor={displayNameId}
 										className="text-xs font-semibold text-foreground"
 									>
-										Nama tampilan
+										{t.displayName}
 									</label>
 									<span className="text-[11px] text-muted-foreground tabular-nums">
 										{displayName.length}/{MAX_DISPLAY_NAME}
@@ -325,7 +332,7 @@ function SettingsPage() {
 										htmlFor={handleId}
 										className="text-xs font-semibold text-foreground"
 									>
-										Handle
+										{t.handle}
 									</label>
 									<span className="text-[11px] text-muted-foreground tabular-nums">
 										{handle.length}/{MAX_HANDLE}
@@ -360,9 +367,9 @@ function SettingsPage() {
 									htmlFor={badgeId}
 									className="text-xs font-semibold text-foreground"
 								>
-									Label / Peran{" "}
+									{t.badgeLabel}{" "}
 									<span className="font-normal text-muted-foreground">
-										(opsional)
+										{t.optional}
 									</span>
 								</label>
 								<span className="text-[11px] text-muted-foreground tabular-nums">
@@ -387,7 +394,7 @@ function SettingsPage() {
 									htmlFor={bioId}
 									className="text-xs font-semibold text-foreground"
 								>
-									Deskripsi / Bio
+									{t.bio}
 								</label>
 								<span className="text-[11px] text-muted-foreground tabular-nums">
 									{bio.length}/{MAX_BIO}
@@ -399,7 +406,7 @@ function SettingsPage() {
 								maxLength={MAX_BIO}
 								value={bio}
 								onChange={(event) => setBio(event.target.value)}
-								placeholder="Ceritakan sedikit tentang dirimu..."
+								placeholder={t.bioPlaceholder}
 								className="w-full resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
 							/>
 						</div>
@@ -408,10 +415,10 @@ function SettingsPage() {
 						<div className="space-y-4 border-t border-border pt-4">
 							<div>
 								<h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-									Tautan Profil
+									{t.profileLinksTitle}
 								</h3>
 								<p className="mt-0.5 text-xs text-muted-foreground">
-									Ditampilkan di bawah deskripsi pada halaman profilmu.
+									{t.profileLinksDesc}
 								</p>
 							</div>
 
@@ -428,7 +435,7 @@ function SettingsPage() {
 									>
 										<path d={siInstagram.path} />
 									</svg>
-									<span>Link Instagram asli</span>
+									<span>{t.instagramLabel}</span>
 								</label>
 								<input
 									id={instagramUrlId}
@@ -436,7 +443,7 @@ function SettingsPage() {
 									maxLength={MAX_LINK_URL}
 									value={instagramUrl}
 									onChange={(event) => setInstagramUrl(event.target.value)}
-									placeholder="@username atau https://instagram.com/username"
+									placeholder={t.instagramPlaceholder}
 									className="h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
 								/>
 								{instagramUrl.trim() && (
@@ -449,8 +456,8 @@ function SettingsPage() {
 										)}
 									>
 										{normalizedInstagramPreview
-											? `Akan mengarah ke ${formatInstagramLabel(normalizedInstagramPreview)} (${normalizedInstagramPreview})`
-											: "Format tidak valid. Gunakan @username atau tautan instagram.com."}
+											? `${t.instagramPreviewPrefix} ${formatInstagramLabel(normalizedInstagramPreview)} (${normalizedInstagramPreview})`
+											: t.instagramInvalid}
 									</p>
 								)}
 							</div>
@@ -463,7 +470,7 @@ function SettingsPage() {
 											htmlFor={customLinkLabelId}
 											className="text-xs font-semibold text-foreground"
 										>
-											Label link khusus
+											{t.customLinkLabel}
 										</label>
 										<span className="text-[11px] text-muted-foreground tabular-nums">
 											{customLinkLabel.length}/{MAX_LINK_LABEL}
@@ -475,7 +482,7 @@ function SettingsPage() {
 										maxLength={MAX_LINK_LABEL}
 										value={customLinkLabel}
 										onChange={(event) => setCustomLinkLabel(event.target.value)}
-										placeholder="Portofolio"
+										placeholder={t.customLinkLabelPlaceholder}
 										className="h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
 									/>
 								</div>
@@ -486,7 +493,7 @@ function SettingsPage() {
 										className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
 									>
 										<Link2 aria-hidden="true" className="size-3.5" />
-										<span>URL link khusus</span>
+										<span>{t.customLinkUrl}</span>
 									</label>
 									<input
 										id={customLinkUrlId}
@@ -507,68 +514,131 @@ function SettingsPage() {
 								<button
 									type="button"
 									onClick={handleCancelEdit}
-									className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+									className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-9"
 								>
-									Batal
+									{t.cancel}
 								</button>
 							)}
 							<button
 								type="submit"
 								disabled={!isDirty}
-								className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-45"
+								className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-45 sm:min-h-9"
 							>
 								<Check aria-hidden="true" className="size-3.5" />
-								<span>Simpan perubahan</span>
+								<span>{t.saveChanges}</span>
 							</button>
 						</div>
 					</form>
 				</section>
 
 				{/* Appearance & Preferences */}
-				<section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+				<section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
 					<h2 className="text-sm font-semibold text-foreground">
-						Tampilan &amp; Preferensi
+						{t.appearanceTitle}
 					</h2>
 					<div className="mt-3 flex flex-col divide-y divide-border">
+						{/* Language selector */}
+						<div className="space-y-3 py-3 first:pt-1">
+							<div className="flex items-start gap-2.5">
+								<Globe
+									aria-hidden="true"
+									className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+								/>
+								<div className="min-w-0">
+									<p className="text-sm font-medium">{t.languageTitle}</p>
+									<p className="text-xs text-muted-foreground">
+										{t.languageDesc}
+									</p>
+								</div>
+							</div>
+
+							<fieldset
+								aria-label={t.languageTitle}
+								className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+							>
+								{LANGUAGE_OPTIONS.map((option) => {
+									const isActive = language === option.id;
+
+									return (
+										<button
+											key={option.id}
+											type="button"
+											aria-pressed={isActive}
+											onClick={() => {
+												if (isActive) return;
+												setLanguage(option.id);
+												toast.success(
+													SETTINGS_COPY[option.id].languageChangedToast,
+												);
+											}}
+											className={cn(
+												"flex min-h-12 items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors sm:min-h-11",
+												isActive
+													? "border-primary bg-primary/8 text-foreground ring-1 ring-primary/20"
+													: "border-border bg-background/60 text-foreground hover:bg-muted",
+											)}
+										>
+											<span className="flex min-w-0 items-center gap-2.5">
+												<LanguageFlag language={option.id} />
+												<span className="min-w-0">
+													<span className="block truncate text-xs font-semibold leading-tight">
+														{option.localizedNames[language]}
+													</span>
+													<span className="block truncate text-[11px] text-muted-foreground leading-tight">
+														{option.nativeName}
+													</span>
+												</span>
+											</span>
+											{isActive && (
+												<Check
+													aria-hidden="true"
+													className="size-4 shrink-0 text-primary"
+												/>
+											)}
+										</button>
+									);
+								})}
+							</fieldset>
+						</div>
+
 						{/* Theme */}
-						<div className="flex items-center justify-between gap-4 py-3 first:pt-1">
-							<div>
-								<p className="text-sm font-medium">Tema aplikasi</p>
+						<div className="flex items-center justify-between gap-3 py-3 sm:gap-4">
+							<div className="min-w-0">
+								<p className="text-sm font-medium">{t.themeTitle}</p>
 								<p className="text-xs text-muted-foreground">
-									Saat ini memakai{" "}
-									{theme === "dark" ? "mode gelap" : "mode terang"}.
+									{theme === "dark" ? t.themeDescDark : t.themeDescLight}
 								</p>
 							</div>
 							<button
 								type="button"
 								onClick={toggleTheme}
-								className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-muted px-4 text-xs font-semibold transition-colors hover:bg-accent"
+								className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-muted px-3.5 text-xs font-semibold transition-colors hover:bg-accent sm:min-h-9 sm:px-4"
 							>
 								{theme === "dark" ? (
 									<>
 										<Sun aria-hidden="true" className="size-4" />
-										<span>Mode terang</span>
+										<span>{t.lightMode}</span>
 									</>
 								) : (
 									<>
 										<Moon aria-hidden="true" className="size-4" />
-										<span>Mode gelap</span>
+										<span>{t.darkMode}</span>
 									</>
 								)}
 							</button>
 						</div>
 
 						{/* Private account */}
-						<div className="flex items-center justify-between gap-4 py-3">
-							<div className="flex items-start gap-2.5">
+						<div className="flex items-center justify-between gap-3 py-3 sm:gap-4">
+							<div className="flex min-w-0 items-start gap-2.5">
 								<Lock
 									aria-hidden="true"
 									className="mt-0.5 size-4 shrink-0 text-muted-foreground"
 								/>
-								<div>
-									<p className="text-sm font-medium">Akun privat</p>
+								<div className="min-w-0">
+									<p className="text-sm font-medium">{t.privateTitle}</p>
 									<p className="text-xs text-muted-foreground">
-										Tampilkan indikator gembok privat di samping namamu.
+										{t.privateDesc}
 									</p>
 								</div>
 							</div>
@@ -578,34 +648,30 @@ function SettingsPage() {
 								onClick={() => {
 									const next = !currentUser.isPrivate;
 									updateCurrentUser({ isPrivate: next });
-									toast.info(
-										next
-											? "Akun diatur ke mode privat (mockup)."
-											: "Akun diatur ke mode publik (mockup).",
-									);
+									toast.info(next ? t.privateOnToast : t.privateOffToast);
 								}}
 								className={cn(
-									"inline-flex min-h-8 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
+									"inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors sm:min-h-8",
 									currentUser.isPrivate
 										? "border-primary bg-primary text-primary-foreground"
 										: "border-border bg-muted text-foreground hover:bg-accent",
 								)}
 							>
-								{currentUser.isPrivate ? "Aktif" : "Nonaktif"}
+								{currentUser.isPrivate ? t.active : t.inactive}
 							</button>
 						</div>
 
 						{/* Auto-play status */}
-						<div className="flex items-center justify-between gap-4 py-3 last:pb-1">
-							<div className="flex items-start gap-2.5">
+						<div className="flex items-center justify-between gap-3 py-3 last:pb-1 sm:gap-4">
+							<div className="flex min-w-0 items-start gap-2.5">
 								<PlayCircle
 									aria-hidden="true"
 									className="mt-0.5 size-4 shrink-0 text-muted-foreground"
 								/>
-								<div>
-									<p className="text-sm font-medium">Putar otomatis status</p>
+								<div className="min-w-0">
+									<p className="text-sm font-medium">{t.autoPlayStatusTitle}</p>
 									<p className="text-xs text-muted-foreground">
-										Otomatis lanjut ke status berikutnya setelah 6 detik.
+										{t.autoPlayStatusDesc}
 									</p>
 								</div>
 							</div>
@@ -615,29 +681,25 @@ function SettingsPage() {
 								onClick={() => {
 									const next = !currentUser.autoPlayStatus;
 									updateCurrentUser({ autoPlayStatus: next });
-									toast.info(
-										next
-											? "Putar otomatis status diaktifkan."
-											: "Putar otomatis status dijeda secara default.",
-									);
+									toast.info(next ? t.autoPlayOnToast : t.autoPlayOffToast);
 								}}
 								className={cn(
-									"inline-flex min-h-8 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
+									"inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors sm:min-h-8",
 									currentUser.autoPlayStatus
 										? "border-primary bg-primary text-primary-foreground"
 										: "border-border bg-muted text-foreground hover:bg-accent",
 								)}
 							>
-								{currentUser.autoPlayStatus ? "Aktif" : "Nonaktif"}
+								{currentUser.autoPlayStatus ? t.active : t.inactive}
 							</button>
 						</div>
 					</div>
 				</section>
 
 				{/* Legal */}
-				<section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+				<section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
 					<h2 className="text-sm font-semibold text-foreground">
-						Tentang &amp; Legal
+						{t.legalTitle}
 					</h2>
 					<ul className="mt-2 flex flex-col divide-y divide-border">
 						{(
@@ -664,23 +726,24 @@ function SettingsPage() {
 				</section>
 
 				{/* Mock data reset */}
-				<section className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-					<h2 className="text-sm font-semibold text-foreground">Data Lokal</h2>
+				<section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+					<h2 className="text-sm font-semibold text-foreground">
+						{t.localDataTitle}
+					</h2>
 					<div className="mt-3 flex flex-wrap items-center justify-between gap-4">
 						<p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-							Kembalikan profil, suka, simpan, follow, dan percakapan chat
-							mockup ke kondisi awal.
+							{t.localDataDesc}
 						</p>
 						<button
 							type="button"
 							onClick={() => {
 								resetMockData();
-								toast.success("Data mockup direset ke kondisi awal.");
+								toast.success(t.resetMockupToast);
 							}}
-							className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-destructive/40 px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+							className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-destructive/40 px-4 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 sm:min-h-9"
 						>
 							<RotateCcw aria-hidden="true" className="size-3.5" />
-							<span>Reset mockup</span>
+							<span>{t.resetMockup}</span>
 						</button>
 					</div>
 				</section>

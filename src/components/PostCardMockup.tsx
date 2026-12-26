@@ -20,22 +20,24 @@ import likeGrey from "#/assets/images/umastagram-like-grey.png";
 import umaLogo from "#/assets/images/umastagram-logo.png";
 import {
 	appendCommentOrReply,
-	countAllComments,
 	CURRENT_USER_USERNAME,
+	countAllComments,
 	getUmaAutoReply,
-	pickReplyAuthor,
 	type PostAspectRatio,
 	type PostComment,
 	type PostMockupData,
+	pickReplyAuthor,
 	USER_PROFILES,
 } from "#/data/mock-data";
+import {
+	formatLocalizedTimeAgo,
+	getLocalizedCommentText,
+	getLocalizedPostDescription,
+} from "#/data/mock-translations";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
 import { renderRichText } from "./CreateMediaHelpers";
-import {
-	type NewCommentPayload,
-	PostCommentsModal,
-} from "./PostCommentsModal";
+import { type NewCommentPayload, PostCommentsModal } from "./PostCommentsModal";
 import { type SharePlatform, SharePopover } from "./SharePopover";
 import { VideoPlayer } from "./VideoPlayer";
 
@@ -44,13 +46,11 @@ export type { PostAspectRatio, PostComment, PostMockupData };
 const numberFormatter = new Intl.NumberFormat("id-ID");
 
 const ASPECT_CLASS_MAP: Record<PostAspectRatio, string> = {
-	"1:1": "aspect-square",
-	"16:9": "aspect-video",
-	"9:16":
-		"aspect-[9/16] h-[min(calc(100dvh-6.5rem),660px)] w-auto max-w-full mx-auto sm:ml-0 sm:mr-auto",
-	"4:3": "aspect-[4/3]",
-	"3:4":
-		"aspect-[3/4] max-h-[calc(100dvh-10rem)] w-auto max-w-full mx-auto sm:ml-0 sm:mr-auto",
+	"1:1": "",
+	"16:9": "",
+	"9:16": "mx-auto sm:ml-0 sm:mr-auto",
+	"4:3": "",
+	"3:4": "mx-auto sm:ml-0 sm:mr-auto",
 };
 
 interface PostCardMockupProps {
@@ -92,6 +92,13 @@ export function PostCardMockup({
 	const currentUser = useUiStore((state) => state.currentUser);
 	const addActivity = useUiStore((state) => state.addActivity);
 	const setFocusedReelId = useUiStore((state) => state.setFocusedReelId);
+	const language = useUiStore((state) => state.language);
+	const localizedDescription = getLocalizedPostDescription(
+		post.id,
+		post.description,
+		language,
+	);
+	const localizedTimeAgo = formatLocalizedTimeAgo(post.timeAgo, language);
 	const navigate = useNavigate();
 	const [showBurst, setShowBurst] = useState(false);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -314,8 +321,9 @@ export function PostCardMockup({
 			>
 				{/* Bordered box ONLY on the post media frame */}
 				<div
+					data-ratio={post.aspectRatio}
 					className={cn(
-						"relative w-full rounded-2xl border border-border bg-card shadow-sm",
+						"uma-post-frame relative rounded-2xl border border-border bg-card shadow-sm",
 						ASPECT_CLASS_MAP[post.aspectRatio],
 					)}
 				>
@@ -332,6 +340,8 @@ export function PostCardMockup({
 							currentSlide.isVideo ? (
 								<VideoPlayer
 									src={currentSlide.src}
+									autoPlayWhenVisible
+									paused={isCommentsOpen}
 									minimalControls
 									onVideoClick={isReelPost ? handleOpenUmaReels : undefined}
 									style={{
@@ -352,7 +362,9 @@ export function PostCardMockup({
 									<img
 										src={currentSlide.src}
 										alt={currentSlide.alt ?? post.imageAlt ?? post.title}
-										fetchPriority={priority && activeSlide === 0 ? "high" : undefined}
+										fetchPriority={
+											priority && activeSlide === 0 ? "high" : undefined
+										}
 										loading={priority && activeSlide === 0 ? undefined : "lazy"}
 										style={{
 											filter: post.mediaFilterStyle,
@@ -367,7 +379,9 @@ export function PostCardMockup({
 								<img
 									src={currentSlide.src}
 									alt={currentSlide.alt ?? post.imageAlt ?? post.title}
-									fetchPriority={priority && activeSlide === 0 ? "high" : undefined}
+									fetchPriority={
+										priority && activeSlide === 0 ? "high" : undefined
+									}
 									loading={priority && activeSlide === 0 ? undefined : "lazy"}
 									style={{
 										filter: post.mediaFilterStyle,
@@ -414,7 +428,10 @@ export function PostCardMockup({
 									}}
 									className="absolute top-1/2 left-2.5 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-opacity hover:bg-black/75 disabled:opacity-0 md:size-8"
 								>
-									<ChevronLeft aria-hidden="true" className="size-5 md:size-4" />
+									<ChevronLeft
+										aria-hidden="true"
+										className="size-5 md:size-4"
+									/>
 								</button>
 								<button
 									type="button"
@@ -428,12 +445,15 @@ export function PostCardMockup({
 									}}
 									className="absolute top-1/2 right-2.5 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs transition-opacity hover:bg-black/75 disabled:opacity-0 md:size-8"
 								>
-									<ChevronRight aria-hidden="true" className="size-5 md:size-4" />
+									<ChevronRight
+										aria-hidden="true"
+										className="size-5 md:size-4"
+									/>
 								</button>
 								<div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center gap-1.5">
 									{mediaSlides.map((slide, idx) => (
 										<span
-											key={`${slide.src.slice(0, 24)}-${idx}`}
+											key={slide.src}
 											className={cn(
 												"size-1.5 rounded-full transition-colors",
 												idx === activeSlide ? "bg-white" : "bg-white/45",
@@ -660,9 +680,14 @@ export function PostCardMockup({
 								onClick={() => setIsCommentsOpen(true)}
 								className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-foreground tabular-nums transition-colors hover:bg-muted md:min-h-10 md:px-2"
 							>
-								<MessageCircle aria-hidden="true" className="size-[22px] md:size-[21px]" />
+								<MessageCircle
+									aria-hidden="true"
+									className="size-[22px] md:size-[21px]"
+								/>
 								{!post.hideCommentCount && (
-									<span>{numberFormatter.format(countAllComments(comments))}</span>
+									<span>
+										{numberFormatter.format(countAllComments(comments))}
+									</span>
 								)}
 							</button>
 
@@ -694,7 +719,10 @@ export function PostCardMockup({
 						>
 							<Bookmark
 								aria-hidden="true"
-								className={cn("size-[23px] md:size-[22px]", isSaved && "fill-current")}
+								className={cn(
+									"size-[23px] md:size-[22px]",
+									isSaved && "fill-current",
+								)}
 							/>
 						</button>
 					</div>
@@ -712,10 +740,10 @@ export function PostCardMockup({
 							>
 								{post.username}
 							</AuthorLink>{" "}
-							{renderRichText(post.description, {
+							{renderRichText(localizedDescription, {
 								currentUserHandle: currentUser.handle,
 							})}
-							{post.hashtag && !post.description.includes("#") && (
+							{post.hashtag && !localizedDescription.includes("#") && (
 								<>
 									{" "}
 									<span className="text-blue-600 dark:text-sky-400">
@@ -745,6 +773,18 @@ export function PostCardMockup({
 								comment.username === CURRENT_USER_USERNAME
 									? currentUser.handle
 									: comment.username;
+							const localizedCommentText = getLocalizedCommentText(
+								comment.id,
+								comment.text,
+								language,
+							);
+							const localizedReplyText = latestReply
+								? getLocalizedCommentText(
+										latestReply.id,
+										latestReply.text,
+										language,
+									)
+								: "";
 
 							return (
 								<div key={comment.id} className="space-y-1">
@@ -755,9 +795,9 @@ export function PostCardMockup({
 										>
 											{commentDisplayName}
 										</AuthorLink>
-										{comment.text ? " " : ""}
-										{comment.text
-											? renderRichText(comment.text, {
+										{localizedCommentText ? " " : ""}
+										{localizedCommentText
+											? renderRichText(localizedCommentText, {
 													currentUserHandle: currentUser.handle,
 												})
 											: null}{" "}
@@ -778,7 +818,7 @@ export function PostCardMockup({
 													? currentUser.handle
 													: latestReply.username}
 											</AuthorLink>{" "}
-											{renderRichText(latestReply.text, {
+											{renderRichText(localizedReplyText, {
 												currentUserHandle: currentUser.handle,
 											})}
 										</p>
@@ -801,7 +841,7 @@ export function PostCardMockup({
 					</div>
 
 					<p className="mt-1.5 px-1.5 text-xs text-muted-foreground">
-						{post.timeAgo}
+						{localizedTimeAgo}
 					</p>
 				</div>
 			</article>

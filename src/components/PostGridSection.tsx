@@ -6,19 +6,16 @@ import likeColored from "#/assets/images/umastagram-like-colored.png";
 import umaLogo from "#/assets/images/umastagram-logo.png";
 import {
 	appendCommentOrReply,
-	countAllComments,
 	CURRENT_USER_USERNAME,
+	countAllComments,
 	getUmaAutoReply,
-	pickReplyAuthor,
 	type PostComment,
 	type PostMockupData,
+	pickReplyAuthor,
 	USER_PROFILES,
 } from "#/data/mock-data";
 import { useUiStore } from "#/stores/use-ui-store";
-import {
-	type NewCommentPayload,
-	PostCommentsModal,
-} from "./PostCommentsModal";
+import { type NewCommentPayload, PostCommentsModal } from "./PostCommentsModal";
 import type { SharePlatform } from "./SharePopover";
 
 const exactNumber = new Intl.NumberFormat("id-ID");
@@ -196,9 +193,10 @@ export function PostGridSection({
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
 				{posts.map((post) => {
 					const postComments = commentsMap[post.id] ?? post.initialComments;
-					const postLikes =
-						post.initialLikes + (likedPosts[post.id] ? 1 : 0);
-					const isReelPost = Boolean(post.isReel || post.aspectRatio === "9:16");
+					const postLikes = post.initialLikes + (likedPosts[post.id] ? 1 : 0);
+					const isReelPost = Boolean(
+						post.isReel || post.aspectRatio === "9:16",
+					);
 
 					return (
 						<button
@@ -232,6 +230,7 @@ export function PostGridSection({
 									src={post.videoSrc}
 									muted
 									playsInline
+									preload="metadata"
 									style={{
 										filter: post.mediaFilterStyle,
 										transform: post.mediaZoom

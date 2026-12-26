@@ -164,9 +164,7 @@ function findMatchingAccounts(
 		);
 		matchedMap.set(post.username, {
 			profile,
-			matchReason: matchedTag
-				? `Terkait ${matchedTag}`
-				: "Terkait postingan",
+			matchReason: matchedTag ? `Terkait ${matchedTag}` : "Terkait postingan",
 		});
 	}
 
@@ -291,16 +289,16 @@ function SearchPage() {
 		<main
 			id="main-content"
 			tabIndex={-1}
-			className="flex flex-1 justify-center px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-8"
+			className="flex min-w-0 flex-1 justify-center overflow-x-clip px-3.5 pt-4 pb-20 outline-none sm:px-6 sm:py-6 lg:px-10 lg:py-8"
 		>
-			<div className="flex w-full max-w-[820px] flex-col gap-6">
-				<header className="space-y-4">
-					<h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-						<Search aria-hidden="true" className="size-6" />
+			<div className="flex w-full min-w-0 max-w-[820px] flex-col gap-5 sm:gap-6">
+				<header className="space-y-3.5 sm:space-y-4">
+					<h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+						<Search aria-hidden="true" className="size-5 shrink-0 sm:size-6" />
 						<span>Search</span>
 					</h1>
 
-					<div className="flex items-center gap-2.5">
+					<div className="flex items-center gap-2 sm:gap-2.5">
 						<div className="relative flex min-w-0 flex-1 items-center">
 							<Search
 								aria-hidden="true"
@@ -322,7 +320,7 @@ function SearchPage() {
 									type="button"
 									aria-label="Hapus pencarian"
 									onClick={() => setQuery("")}
-									className="absolute right-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+									className="absolute right-1.5 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:right-2 sm:size-8"
 								>
 									<X aria-hidden="true" className="size-4" />
 								</button>
@@ -338,7 +336,7 @@ function SearchPage() {
 								aria-controls={filterPanelId}
 								onClick={() => setIsFilterOpen((prev) => !prev)}
 								className={cn(
-									"inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold shadow-xs transition-colors",
+									"inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-xs transition-colors sm:gap-2 sm:px-4 sm:text-sm",
 									isFilterOpen || hasCustomFilter
 										? "border-primary bg-primary text-primary-foreground"
 										: "border-input bg-card text-foreground hover:bg-muted",
@@ -357,7 +355,7 @@ function SearchPage() {
 							{isFilterOpen && (
 								<div
 									id={filterPanelId}
-									className="absolute top-full right-0 z-30 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl"
+									className="absolute top-full right-0 z-30 mt-2 w-[min(15.5rem,calc(100vw-1.75rem))] rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-xl"
 								>
 									<div className="space-y-2">
 										<p className="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -378,7 +376,7 @@ function SearchPage() {
 															setIsFilterOpen(false);
 														}}
 														className={cn(
-															"flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+															"flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors sm:min-h-0",
 															isActive
 																? "bg-primary text-primary-foreground"
 																: "text-foreground hover:bg-muted",
@@ -435,7 +433,7 @@ function SearchPage() {
 															setIsFilterOpen(false);
 														}}
 														className={cn(
-															"inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors",
+															"inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors sm:min-h-8",
 															isActive
 																? "border-primary bg-primary text-primary-foreground"
 																: "border-border bg-card text-foreground hover:bg-muted",
@@ -467,7 +465,7 @@ function SearchPage() {
 													setPostSort("baru");
 													setIsFilterOpen(false);
 												}}
-												className="flex w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+												className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-0"
 											>
 												<RotateCcw aria-hidden="true" className="size-3.5" />
 												<span>Reset filter</span>
@@ -562,7 +560,7 @@ function SearchPage() {
 														}
 													}}
 													className={cn(
-														"inline-flex min-h-8 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors",
+														"inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-8 sm:px-3",
 														isFollowing
 															? "border border-border bg-muted text-foreground hover:bg-accent"
 															: "bg-primary text-primary-foreground hover:opacity-90",
@@ -608,7 +606,7 @@ function SearchPage() {
 												aria-pressed={isSelected}
 												onClick={() => handleSelectHashtag(entry.tag)}
 												className={cn(
-													"inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+													"inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors sm:min-h-9",
 													isSelected
 														? "border-blue-600 bg-blue-600 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-neutral-950"
 														: "border-border bg-card text-foreground hover:bg-muted",
@@ -671,8 +669,7 @@ function SearchPage() {
 								({sortedPosts.length})
 							</h2>
 
-							<div
-								role="group"
+							<fieldset
 								aria-label="Urutan postingan"
 								className="inline-flex rounded-full border border-border bg-card p-0.5"
 							>
@@ -687,7 +684,7 @@ function SearchPage() {
 											aria-pressed={isActive}
 											onClick={() => setPostSort(mode.id)}
 											className={cn(
-												"inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors",
+												"inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors sm:min-h-7",
 												isActive
 													? "bg-primary text-primary-foreground"
 													: "text-muted-foreground hover:text-foreground",
@@ -698,7 +695,7 @@ function SearchPage() {
 										</button>
 									);
 								})}
-							</div>
+							</fieldset>
 						</div>
 
 						<PostGridSection

@@ -7,16 +7,40 @@ import {
 	Volume2,
 	VolumeX,
 } from "lucide-react";
-import {
-	type CSSProperties,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { cn } from "#/lib/utils";
+import { useUiStore } from "#/stores/use-ui-store";
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
+
+// Shared across mounted & remounted players so videos hand off seamlessly
+// between Beranda, UmaReels, and the comments modal.
+const videoTimeRegistry = new Map<string, number>();
+
+function saveVideoTime(src: string, time: number) {
+	if (Number.isFinite(time) && time > 0) {
+		videoTimeRegistry.set(src, time);
+	}
+}
+
+function restoreVideoTime(video: HTMLVideoElement, src: string): number | null {
+	const saved = videoTimeRegistry.get(src);
+	if (saved === undefined || !Number.isFinite(saved) || saved <= 0) {
+		return null;
+	}
+	const target =
+		Number.isFinite(video.duration) && video.duration > 0
+			? Math.min(saved, Math.max(0, video.duration - 0.1))
+			: saved;
+	if (Math.abs(video.currentTime - target) > 0.25) {
+		try {
+			video.currentTime = target;
+		} catch {
+			return null;
+		}
+	}
+	return target;
+}
 
 function formatVideoTime(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -31,12 +55,18 @@ interface VideoPlayerProps {
 	className?: string;
 	style?: CSSProperties;
 	autoPlay?: boolean;
-	initialMuted?: boolean;
+	autoPlayWhenVisible?: boolean;
+	paused?: boolean;
 	initialLoop?: boolean;
 	compact?: boolean;
 	minimalControls?: boolean;
 	onVideoClick?: () => void;
 	onAudioMenuOpenChange?: (open: boolean) => void;
+	onVideoMetadata?: (meta: {
+		width: number;
+		height: number;
+		aspectRatio: number;
+	}) => void;
 }
 
 export function VideoPlayer({
@@ -44,28 +74,45 @@ export function VideoPlayer({
 	className,
 	style,
 	autoPlay = false,
-	initialMuted = true,
+	autoPlayWhenVisible = false,
+	paused = false,
 	initialLoop = true,
 	compact = false,
 	minimalControls = false,
 	onVideoClick,
 	onAudioMenuOpenChange,
+	onVideoMetadata,
 }: VideoPlayerProps) {
+	const containerRef = useRef<HTMLDivElement>(null);
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const settingsRef = useRef<HTMLDivElement>(null);
+	const lastTimeRef = useRef(0);
 	const settingsPanelId = useId();
 
-	const [isPlaying, setIsPlaying] = useState(autoPlay);
-	const [isMuted, setIsMuted] = useState(initialMuted);
-	const [volume, setVolume] = useState(initialMuted ? 0 : 0.8);
-	const [lastVolume, setLastVolume] = useState(0.8);
+	const isMuted = useUiStore((state) => state.isVideoMuted);
+	const volume = useUiStore((state) => state.videoVolume);
+	const toggleVideoMute = useUiStore((state) => state.toggleVideoMute);
+	const setVideoVolume = useUiStore((state) => state.setVideoVolume);
+
+	const [isPlaying, setIsPlaying] = useState(false);
+	const [isInView, setIsInView] = useState(false);
+	const [isAudioBlocked, setIsAudioBlocked] = useState(false);
 	const [currentTime, setCurrentTime] = useState(0);
 	const [duration, setDuration] = useState(0);
 	const [playbackRate, setPlaybackRate] = useState(1);
 	const [isLooping, setIsLooping] = useState(initialLoop);
 	const [isAudioMenuOpen, setIsAudioMenuOpen] = useState(false);
+
+	const isMutedRef = useRef(isMuted);
+	const volumeRef = useRef(volume);
 	const onAudioMenuOpenChangeRef = useRef(onAudioMenuOpenChange);
+	const onVideoMetadataRef = useRef(onVideoMetadata);
+	isMutedRef.current = isMuted;
+	volumeRef.current = volume;
 	onAudioMenuOpenChangeRef.current = onAudioMenuOpenChange;
+	onVideoMetadataRef.current = onVideoMetadata;
+
+	const shouldPlay = !paused && (autoPlay || (autoPlayWhenVisible && isInView));
 
 	useEffect(() => {
 		onAudioMenuOpenChangeRef.current?.(isAudioMenuOpen);
@@ -78,25 +125,92 @@ export function VideoPlayer({
 	}, []);
 
 	useEffect(() => {
+		if (!autoPlayWhenVisible) {
+			setIsInView(false);
+			return;
+		}
+		const node = containerRef.current;
+		if (!node || typeof IntersectionObserver === "undefined") {
+			setIsInView(true);
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const entry = entries[0];
+				if (!entry) return;
+				setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.45);
+			},
+			{ threshold: [0, 0.45, 0.7] },
+		);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, [autoPlayWhenVisible]);
+
+	useEffect(() => {
 		const video = videoRef.current;
 		if (!video) return;
 		video.muted = isMuted;
 		video.volume = isMuted ? 0 : volume;
 		video.playbackRate = playbackRate;
 		video.loop = isLooping;
+		if (isMuted) {
+			setIsAudioBlocked(false);
+		}
 	}, [isMuted, volume, playbackRate, isLooping]);
 
+	function attemptPlay(video: HTMLVideoElement) {
+		video.muted = isMutedRef.current;
+		video.volume = isMutedRef.current ? 0 : volumeRef.current;
+		const playPromise = video.play();
+		if (playPromise && typeof playPromise.catch === "function") {
+			void playPromise.catch(() => {
+				// If browser autoplay policy blocks unmuted playback on this element,
+				// fall back to local muted autoplay without flipping global speaker state.
+				if (!video.muted) {
+					setIsAudioBlocked(true);
+					video.muted = true;
+					void video.play().catch(() => {
+						setIsPlaying(false);
+					});
+				} else {
+					setIsPlaying(false);
+				}
+			});
+		}
+	}
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attemptPlay reads latest audio prefs via refs so toggling mute never restarts a paused video
 	useEffect(() => {
 		const video = videoRef.current;
 		if (!video) return;
-		if (autoPlay) {
-			void video.play().catch(() => {
-				setIsPlaying(false);
-			});
+		if (shouldPlay) {
+			if (video.readyState >= 1) {
+				const restored = restoreVideoTime(video, src);
+				if (restored !== null) {
+					lastTimeRef.current = restored;
+					setCurrentTime(restored);
+				}
+			}
+			attemptPlay(video);
 		} else {
+			const time =
+				video.currentTime > 0 ? video.currentTime : lastTimeRef.current;
+			saveVideoTime(src, time);
 			video.pause();
 		}
-	}, [autoPlay]);
+	}, [shouldPlay, src]);
+
+	useEffect(() => {
+		lastTimeRef.current = 0;
+		const video = videoRef.current;
+		return () => {
+			if (!video) return;
+			const time =
+				video.currentTime > 0 ? video.currentTime : lastTimeRef.current;
+			saveVideoTime(src, time);
+			video.pause();
+		};
+	}, [src]);
 
 	useEffect(() => {
 		if (!isAudioMenuOpen) return;
@@ -129,67 +243,118 @@ export function VideoPlayer({
 		const video = videoRef.current;
 		if (!video) return;
 		if (video.paused) {
-			void video.play().catch(() => {
-				setIsPlaying(false);
-			});
+			if (video.readyState >= 1) {
+				const restored = restoreVideoTime(video, src);
+				if (restored !== null) {
+					lastTimeRef.current = restored;
+					setCurrentTime(restored);
+				}
+			}
+			attemptPlay(video);
 		} else {
+			saveVideoTime(src, video.currentTime);
 			video.pause();
 		}
 	}
 
 	function toggleMute() {
-		if (isMuted || volume === 0) {
-			const restored = lastVolume > 0 ? lastVolume : 0.8;
-			setVolume(restored);
-			setIsMuted(false);
-		} else {
-			setLastVolume(volume);
-			setIsMuted(true);
+		const video = videoRef.current;
+		if (isAudioBlocked && !isMuted) {
+			setIsAudioBlocked(false);
+			if (video) {
+				const activeVol = volume > 0 ? volume : 0.8;
+				video.muted = false;
+				video.volume = activeVol;
+				if (video.paused && shouldPlay) {
+					void video.play().catch(() => {
+						setIsPlaying(false);
+					});
+				}
+			}
+			return;
 		}
+		setIsAudioBlocked(false);
+		toggleVideoMute();
 	}
 
 	function handleVolumeChange(nextVol: number) {
-		setVolume(nextVol);
-		if (nextVol <= 0) {
-			setIsMuted(true);
-		} else {
-			setLastVolume(nextVol);
-			setIsMuted(false);
-		}
+		setIsAudioBlocked(false);
+		setVideoVolume(nextVol);
 	}
 
 	function handleSeek(nextTime: number) {
 		const video = videoRef.current;
 		if (!video) return;
 		video.currentTime = nextTime;
+		lastTimeRef.current = nextTime;
+		videoTimeRegistry.set(src, nextTime);
 		setCurrentTime(nextTime);
 	}
 
-	const VolumeIcon =
-		isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+	const effectivelyMuted = isMuted || isAudioBlocked || volume <= 0;
+	const VolumeIcon = effectivelyMuted
+		? VolumeX
+		: volume < 0.5
+			? Volume1
+			: Volume2;
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: wrapper mencegah klik & tombol kontrol video merambat ke kartu induk
 		<div
+			ref={containerRef}
 			className="group/video relative size-full overflow-hidden bg-black"
 			onClick={(event) => event.stopPropagation()}
 			onKeyDown={(event) => event.stopPropagation()}
 		>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: kontrol Play/Pause utama tersedia pada tombol bar bawah atau navigasi UmaReels */}
 			<video
 				ref={videoRef}
 				src={src}
-				muted={isMuted}
+				muted={effectivelyMuted}
 				loop={isLooping}
 				playsInline
-				autoPlay={autoPlay}
-				onClick={() => (onVideoClick ? onVideoClick() : togglePlay())}
+				preload="metadata"
+				onClick={() => {
+					const video = videoRef.current;
+					if (onVideoClick) {
+						if (video) {
+							const time =
+								video.currentTime > 0 ? video.currentTime : lastTimeRef.current;
+							saveVideoTime(src, time);
+						}
+						onVideoClick();
+					} else {
+						togglePlay();
+					}
+				}}
 				onPlay={() => setIsPlaying(true)}
-				onPause={() => setIsPlaying(false)}
+				onPause={(event) => {
+					setIsPlaying(false);
+					saveVideoTime(src, event.currentTarget.currentTime);
+				}}
 				onLoadedMetadata={(event) => {
-					setDuration(event.currentTarget.duration || 0);
+					const video = event.currentTarget;
+					setDuration(video.duration || 0);
+					if (video.videoWidth > 0 && video.videoHeight > 0) {
+						onVideoMetadataRef.current?.({
+							width: video.videoWidth,
+							height: video.videoHeight,
+							aspectRatio: video.videoWidth / video.videoHeight,
+						});
+					}
+					const restored = restoreVideoTime(video, src);
+					if (restored !== null) {
+						lastTimeRef.current = restored;
+						setCurrentTime(restored);
+					}
+					if (shouldPlay && video.paused) {
+						attemptPlay(video);
+					}
 				}}
 				onTimeUpdate={(event) => {
-					setCurrentTime(event.currentTarget.currentTime || 0);
+					const nextTime = event.currentTarget.currentTime || 0;
+					lastTimeRef.current = nextTime;
+					saveVideoTime(src, nextTime);
+					setCurrentTime(nextTime);
 				}}
 				style={style}
 				className={cn("size-full cursor-pointer object-cover", className)}
@@ -200,8 +365,8 @@ export function VideoPlayer({
 			{minimalControls ? (
 				<button
 					type="button"
-					aria-label={isMuted ? "Aktifkan suara" : "Bisukan suara"}
-					aria-pressed={isMuted}
+					aria-label={effectivelyMuted ? "Aktifkan suara" : "Bisukan suara"}
+					aria-pressed={effectivelyMuted}
 					onClick={(event) => {
 						event.stopPropagation();
 						toggleMute();
@@ -260,8 +425,10 @@ export function VideoPlayer({
 							<div className="flex items-center gap-2 md:gap-1.5">
 								<button
 									type="button"
-									aria-label={isMuted ? "Aktifkan suara" : "Bisukan suara"}
-									aria-pressed={isMuted}
+									aria-label={
+										effectivelyMuted ? "Aktifkan suara" : "Bisukan suara"
+									}
+									aria-pressed={effectivelyMuted}
 									onClick={toggleMute}
 									className="inline-flex size-9.5 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs transition-colors hover:bg-black/75 md:size-8"
 								>
@@ -301,7 +468,7 @@ export function VideoPlayer({
 												<span className="flex items-center justify-between text-xs font-medium text-white/85 md:text-[11px]">
 													<span>Volume</span>
 													<span className="tabular-nums text-white">
-														{Math.round((isMuted ? 0 : volume) * 100)}%
+														{Math.round((effectivelyMuted ? 0 : volume) * 100)}%
 													</span>
 												</span>
 												<input
@@ -309,7 +476,7 @@ export function VideoPlayer({
 													min={0}
 													max={1}
 													step={0.05}
-													value={isMuted ? 0 : volume}
+													value={effectivelyMuted ? 0 : volume}
 													onChange={(event) =>
 														handleVolumeChange(Number(event.target.value))
 													}

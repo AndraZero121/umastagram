@@ -4,6 +4,7 @@ import {
 	Bookmark,
 	ChevronsUpDown,
 	Clapperboard,
+	Coffee,
 	Compass,
 	Globe,
 	Heart,
@@ -27,6 +28,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { siGithub } from "simple-icons";
 import umaLogo from "#/assets/images/umastagram-logo.png";
 import umaWordmark from "#/assets/images/umastagram-wordmark.png";
+import { NAV_COPY, type NavCopy } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import {
 	type CreateContentType,
@@ -41,18 +43,21 @@ import { CreateStatusModal } from "./CreateStatusModal";
 
 interface NavItem {
 	id: NavSection;
-	label: string;
+	labelKey: keyof Pick<
+		NavCopy,
+		"beranda" | "jelajahi" | "reels" | "search" | "likes" | "tersimpan"
+	>;
 	icon: LucideIcon;
 	to: "/" | "/explore" | "/reels" | "/search" | "/likes" | "/saved";
 }
 
 const NAV_ITEMS: NavItem[] = [
-	{ id: "beranda", label: "Beranda", icon: Home, to: "/" },
-	{ id: "jelajahi", label: "Jelajahi", icon: Compass, to: "/explore" },
-	{ id: "reels", label: "UmaReels", icon: Clapperboard, to: "/reels" },
-	{ id: "search", label: "Search", icon: Search, to: "/search" },
-	{ id: "likes", label: "Likes", icon: Heart, to: "/likes" },
-	{ id: "tersimpan", label: "Tersimpan", icon: Bookmark, to: "/saved" },
+	{ id: "beranda", labelKey: "beranda", icon: Home, to: "/" },
+	{ id: "jelajahi", labelKey: "jelajahi", icon: Compass, to: "/explore" },
+	{ id: "reels", labelKey: "reels", icon: Clapperboard, to: "/reels" },
+	{ id: "search", labelKey: "search", icon: Search, to: "/search" },
+	{ id: "likes", labelKey: "likes", icon: Heart, to: "/likes" },
+	{ id: "tersimpan", labelKey: "tersimpan", icon: Bookmark, to: "/saved" },
 ];
 
 interface BrandMarkProps {
@@ -110,9 +115,11 @@ interface SidebarNavButtonProps {
 
 function SidebarNavButton({ item, expanded, onSelect }: SidebarNavButtonProps) {
 	const setActiveSection = useUiStore((state) => state.setActiveSection);
+	const language = useUiStore((state) => state.language);
 	const location = useLocation();
 	const navigate = useNavigate();
 	const Icon = item.icon;
+	const label = NAV_COPY[language][item.labelKey];
 	const isActive =
 		item.to === "/"
 			? location.pathname === "/"
@@ -121,7 +128,7 @@ function SidebarNavButton({ item, expanded, onSelect }: SidebarNavButtonProps) {
 	return (
 		<button
 			type="button"
-			aria-label={expanded ? undefined : item.label}
+			aria-label={expanded ? undefined : label}
 			aria-current={isActive ? "page" : undefined}
 			onClick={() => {
 				setActiveSection(item.id);
@@ -152,14 +159,14 @@ function SidebarNavButton({ item, expanded, onSelect }: SidebarNavButtonProps) {
 						: "pointer-events-none max-w-0 -translate-x-1 opacity-0",
 				)}
 			>
-				{item.label}
+				{label}
 			</span>
 			{!expanded && (
 				<span
 					aria-hidden="true"
 					className="pointer-events-none absolute left-[calc(100%+0.75rem)] z-40 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 				>
-					{item.label}
+					{label}
 				</span>
 			)}
 		</button>
@@ -173,17 +180,19 @@ interface SidebarNavListProps {
 
 const CREATE_MENU_ITEMS: {
 	id: Exclude<CreateContentType, "note">;
-	label: string;
+	labelKey: keyof Pick<NavCopy, "status" | "post" | "reels">;
 	icon: LucideIcon;
 }[] = [
-	{ id: "status", label: "Status", icon: Sparkles },
-	{ id: "post", label: "Postingan", icon: ImagePlus },
-	{ id: "reels", label: "UmaReels", icon: Clapperboard },
+	{ id: "status", labelKey: "status", icon: Sparkles },
+	{ id: "post", labelKey: "post", icon: ImagePlus },
+	{ id: "reels", labelKey: "reels", icon: Clapperboard },
 ];
 
 function SidebarNavList({ expanded, onSelect }: SidebarNavListProps) {
 	const openCreateModal = useUiStore((state) => state.openCreateModal);
 	const activeCreateModal = useUiStore((state) => state.activeCreateModal);
+	const language = useUiStore((state) => state.language);
+	const nav = NAV_COPY[language];
 
 	const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
 	const createContainerRef = useRef<HTMLLIElement>(null);
@@ -237,7 +246,7 @@ function SidebarNavList({ expanded, onSelect }: SidebarNavListProps) {
 					<button
 						ref={createTriggerRef}
 						type="button"
-						aria-label={expanded ? undefined : "Buat"}
+						aria-label={expanded ? undefined : nav.buat}
 						aria-expanded={isCreateMenuOpen}
 						aria-controls={createMenuId}
 						onClick={() => setIsCreateMenuOpen((prev) => !prev)}
@@ -263,14 +272,14 @@ function SidebarNavList({ expanded, onSelect }: SidebarNavListProps) {
 									: "pointer-events-none max-w-0 -translate-x-1 opacity-0",
 							)}
 						>
-							Buat
+							{nav.buat}
 						</span>
 						{!expanded && !isCreateMenuOpen && (
 							<span
 								aria-hidden="true"
 								className="pointer-events-none absolute left-[calc(100%+0.75rem)] z-40 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 							>
-								Buat
+								{nav.buat}
 							</span>
 						)}
 					</button>
@@ -309,13 +318,13 @@ function SidebarNavList({ expanded, onSelect }: SidebarNavListProps) {
 												openCreateModal(entry.id);
 												onSelect?.();
 											}}
-											className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs font-semibold text-popover-foreground transition-colors hover:bg-muted"
+											className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-semibold text-popover-foreground transition-colors hover:bg-muted md:min-h-9 md:px-2.5 md:text-xs"
 										>
 											<Icon
 												aria-hidden="true"
 												className="size-4 shrink-0 text-muted-foreground"
 											/>
-											<span>{entry.label}</span>
+											<span>{nav[entry.labelKey]}</span>
 										</button>
 									);
 								})}
@@ -340,6 +349,7 @@ function SidebarProfileMenu({
 	const setActiveSection = useUiStore((state) => state.setActiveSection);
 	const theme = useUiStore((state) => state.theme);
 	const toggleTheme = useUiStore((state) => state.toggleTheme);
+	const language = useUiStore((state) => state.language);
 	const currentUser = useUiStore((state) => state.currentUser);
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -348,8 +358,9 @@ function SidebarProfileMenu({
 	const containerRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelId = useId();
+	const nav = NAV_COPY[language];
 
-	const themeLabel = theme === "dark" ? "Mode terang" : "Mode gelap";
+	const themeLabel = theme === "dark" ? nav.lightMode : nav.darkMode;
 	const isProfileActive =
 		location.pathname === "/profile" ||
 		location.pathname === "/profile/torena-san";
@@ -399,159 +410,159 @@ function SidebarProfileMenu({
 	return (
 		<div className="border-t border-sidebar-border px-2.5 py-3">
 			<div ref={containerRef} className="relative">
-					<AnimatePresence>
-						{isOpen && (
-							<motion.div
-								id={panelId}
-								initial={{
-									opacity: 0,
-									y: expanded ? 6 : 0,
-									x: expanded ? 0 : -6,
-								}}
-								animate={{ opacity: 1, y: 0, x: 0 }}
-								exit={{ opacity: 0, y: expanded ? 4 : 0, x: expanded ? 0 : -4 }}
-								transition={{ duration: 0.16, ease: "easeOut" }}
-								className={cn(
-									"z-40 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg",
-									expanded
-										? "absolute right-0 bottom-[calc(100%+0.5rem)] left-0"
-										: "absolute bottom-0 left-[calc(100%+0.75rem)] w-56",
-								)}
-							>
-								<div className="flex items-center gap-2.5 border-b border-border px-3 py-2.5">
-									<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
-										<img
-											src={currentUser.avatarSrc}
-											alt=""
-											width={36}
-											height={36}
-											fetchPriority="low"
-											className={cn(
-												"size-full object-cover",
-												currentUser.avatarPosition,
-											)}
-										/>
-									</span>
-									<div className="min-w-0">
-										<p className="truncate text-sm font-semibold leading-tight">
-											{currentUser.displayName}
-										</p>
-										<p className="truncate text-xs text-muted-foreground">
-											@{currentUser.handle}
-										</p>
-									</div>
-								</div>
-
-								<div className="flex flex-col gap-0.5 p-1.5">
-									<button
-										type="button"
-										aria-current={isProfileActive ? "page" : undefined}
-										onClick={() => handleNavigateSection("profil")}
-										className={cn(
-											"flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium transition-colors",
-											isProfileActive
-												? "bg-accent font-semibold text-accent-foreground"
-												: "text-popover-foreground hover:bg-muted",
-										)}
-									>
-										<User aria-hidden="true" className="size-4 shrink-0" />
-										<span>Profil</span>
-									</button>
-
-									<button
-										type="button"
-										onClick={toggleTheme}
-										className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium text-popover-foreground transition-colors hover:bg-muted"
-									>
-										{theme === "dark" ? (
-											<Sun aria-hidden="true" className="size-4 shrink-0" />
-										) : (
-											<Moon aria-hidden="true" className="size-4 shrink-0" />
-										)}
-										<span>{themeLabel}</span>
-									</button>
-
-									<button
-										type="button"
-										aria-current={isSettingsActive ? "page" : undefined}
-										onClick={() => handleNavigateSection("settings")}
-										className={cn(
-											"flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium transition-colors",
-											isSettingsActive
-												? "bg-accent font-semibold text-accent-foreground"
-												: "text-popover-foreground hover:bg-muted",
-										)}
-									>
-										<Settings aria-hidden="true" className="size-4 shrink-0" />
-										<span>Settings</span>
-									</button>
-								</div>
-							</motion.div>
-						)}
-					</AnimatePresence>
-
-					<button
-						ref={triggerRef}
-						type="button"
-						onClick={() => setIsOpen((prev) => !prev)}
-						aria-expanded={isOpen}
-						aria-controls={panelId}
-						aria-label={expanded ? undefined : currentUser.displayName}
-						className={cn(
-							"group relative flex min-h-11 w-full items-center rounded-xl transition-colors",
-							expanded ? "gap-3 px-2.5 py-1.5" : "justify-center p-0",
-							isOpen || isProfileActive || isSettingsActive
-								? "bg-sidebar-accent text-sidebar-accent-foreground"
-								: "text-sidebar-foreground hover:bg-sidebar-accent/70",
-						)}
-					>
-						<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-sidebar-border bg-muted">
-							<img
-								src={currentUser.avatarSrc}
-								alt=""
-								width={36}
-								height={36}
-								className={cn(
-									"size-full object-cover",
-									currentUser.avatarPosition,
-								)}
-							/>
-						</span>
-
-						<span
-							aria-hidden={!expanded}
+				<AnimatePresence>
+					{isOpen && (
+						<motion.div
+							id={panelId}
+							initial={{
+								opacity: 0,
+								y: expanded ? 6 : 0,
+								x: expanded ? 0 : -6,
+							}}
+							animate={{ opacity: 1, y: 0, x: 0 }}
+							exit={{ opacity: 0, y: expanded ? 4 : 0, x: expanded ? 0 : -4 }}
+							transition={{ duration: 0.16, ease: "easeOut" }}
 							className={cn(
-								"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden transition-[max-width,opacity,transform] duration-250 ease-out motion-reduce:transition-none",
+								"z-40 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg",
 								expanded
-									? "max-w-[180px] translate-x-0 opacity-100"
-									: "pointer-events-none max-w-0 -translate-x-1 opacity-0",
+									? "absolute right-0 bottom-[calc(100%+0.5rem)] left-0"
+									: "absolute bottom-0 left-[calc(100%+0.75rem)] w-56",
 							)}
 						>
-							<span className="min-w-0 text-left">
-								<span className="block truncate text-sm font-semibold leading-tight">
-									{currentUser.displayName}
+							<div className="flex items-center gap-2.5 border-b border-border px-3 py-2.5">
+								<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+									<img
+										src={currentUser.avatarSrc}
+										alt=""
+										width={36}
+										height={36}
+										fetchPriority="low"
+										className={cn(
+											"size-full object-cover",
+											currentUser.avatarPosition,
+										)}
+									/>
 								</span>
-								<span className="block truncate text-xs text-muted-foreground leading-tight">
-									@{currentUser.handle}
-								</span>
-							</span>
-							<ChevronsUpDown
-								aria-hidden="true"
-								className="size-4 shrink-0 text-muted-foreground"
-							/>
-						</span>
+								<div className="min-w-0">
+									<p className="truncate text-sm font-semibold leading-tight">
+										{currentUser.displayName}
+									</p>
+									<p className="truncate text-xs text-muted-foreground">
+										@{currentUser.handle}
+									</p>
+								</div>
+							</div>
 
-						{!expanded && !isOpen && (
-							<span
-								aria-hidden="true"
-								className="pointer-events-none absolute left-[calc(100%+0.75rem)] z-40 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
-							>
+							<div className="flex flex-col gap-0.5 p-1.5">
+								<button
+									type="button"
+									aria-current={isProfileActive ? "page" : undefined}
+									onClick={() => handleNavigateSection("profil")}
+									className={cn(
+										"flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium transition-colors",
+										isProfileActive
+											? "bg-accent font-semibold text-accent-foreground"
+											: "text-popover-foreground hover:bg-muted",
+									)}
+								>
+									<User aria-hidden="true" className="size-4 shrink-0" />
+									<span>{nav.profil}</span>
+								</button>
+
+								<button
+									type="button"
+									onClick={toggleTheme}
+									className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium text-popover-foreground transition-colors hover:bg-muted"
+								>
+									{theme === "dark" ? (
+										<Sun aria-hidden="true" className="size-4 shrink-0" />
+									) : (
+										<Moon aria-hidden="true" className="size-4 shrink-0" />
+									)}
+									<span>{themeLabel}</span>
+								</button>
+
+								<button
+									type="button"
+									aria-current={isSettingsActive ? "page" : undefined}
+									onClick={() => handleNavigateSection("settings")}
+									className={cn(
+										"flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm font-medium transition-colors",
+										isSettingsActive
+											? "bg-accent font-semibold text-accent-foreground"
+											: "text-popover-foreground hover:bg-muted",
+									)}
+								>
+									<Settings aria-hidden="true" className="size-4 shrink-0" />
+									<span>{nav.settings}</span>
+								</button>
+							</div>
+						</motion.div>
+					)}
+				</AnimatePresence>
+
+				<button
+					ref={triggerRef}
+					type="button"
+					onClick={() => setIsOpen((prev) => !prev)}
+					aria-expanded={isOpen}
+					aria-controls={panelId}
+					aria-label={expanded ? undefined : currentUser.displayName}
+					className={cn(
+						"group relative flex min-h-11 w-full items-center rounded-xl transition-colors",
+						expanded ? "gap-3 px-2.5 py-1.5" : "justify-center p-0",
+						isOpen || isProfileActive || isSettingsActive
+							? "bg-sidebar-accent text-sidebar-accent-foreground"
+							: "text-sidebar-foreground hover:bg-sidebar-accent/70",
+					)}
+				>
+					<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-sidebar-border bg-muted">
+						<img
+							src={currentUser.avatarSrc}
+							alt=""
+							width={36}
+							height={36}
+							className={cn(
+								"size-full object-cover",
+								currentUser.avatarPosition,
+							)}
+						/>
+					</span>
+
+					<span
+						aria-hidden={!expanded}
+						className={cn(
+							"flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden transition-[max-width,opacity,transform] duration-250 ease-out motion-reduce:transition-none",
+							expanded
+								? "max-w-[180px] translate-x-0 opacity-100"
+								: "pointer-events-none max-w-0 -translate-x-1 opacity-0",
+						)}
+					>
+						<span className="min-w-0 text-left">
+							<span className="block truncate text-sm font-semibold leading-tight">
 								{currentUser.displayName}
 							</span>
-						)}
-					</button>
-				</div>
+							<span className="block truncate text-xs text-muted-foreground leading-tight">
+								@{currentUser.handle}
+							</span>
+						</span>
+						<ChevronsUpDown
+							aria-hidden="true"
+							className="size-4 shrink-0 text-muted-foreground"
+						/>
+					</span>
+
+					{!expanded && !isOpen && (
+						<span
+							aria-hidden="true"
+							className="pointer-events-none absolute left-[calc(100%+0.75rem)] z-40 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+						>
+							{currentUser.displayName}
+						</span>
+					)}
+				</button>
 			</div>
+		</div>
 	);
 }
 
@@ -560,9 +571,11 @@ export function AppSidebar() {
 	const toggleSidebar = useUiStore((state) => state.toggleSidebar);
 	const setActiveSection = useUiStore((state) => state.setActiveSection);
 	const openCreateModal = useUiStore((state) => state.openCreateModal);
+	const language = useUiStore((state) => state.language);
 	const currentUser = useUiStore((state) => state.currentUser);
 	const activities = useUiStore((state) => state.activities);
 	const location = useLocation();
+	const nav = NAV_COPY[language];
 
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const scrollerRef = useRef<HTMLDivElement>(null);
@@ -768,7 +781,7 @@ export function AppSidebar() {
 			{/* Mobile bottom navigation bar */}
 			<nav
 				aria-label="Navigasi bawah mobile"
-				className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-sidebar/95 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+				className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-border bg-sidebar/95 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
 			>
 				<Link
 					to="/"
@@ -857,7 +870,7 @@ export function AppSidebar() {
 												aria-hidden="true"
 												className="size-4.5 shrink-0 text-muted-foreground"
 											/>
-											<span>{item.label}</span>
+											<span>{nav[item.labelKey]}</span>
 										</button>
 									);
 								})}
@@ -950,26 +963,26 @@ export function AppSidebar() {
 						<footer className="mt-auto flex flex-col gap-2 border-t border-sidebar-border px-4 py-3 text-[11px] text-muted-foreground">
 							<nav
 								aria-label="Informasi legal"
-								className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+								className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
 							>
 								<Link
 									to="/privacy"
 									onClick={closeMobileDrawer}
-									className="whitespace-nowrap py-0.5 transition-colors hover:text-sidebar-foreground hover:underline"
+									className="inline-flex min-h-8 items-center whitespace-nowrap transition-colors hover:text-sidebar-foreground hover:underline"
 								>
 									Privacy Policy
 								</Link>
 								<Link
 									to="/terms"
 									onClick={closeMobileDrawer}
-									className="whitespace-nowrap py-0.5 transition-colors hover:text-sidebar-foreground hover:underline"
+									className="inline-flex min-h-8 items-center whitespace-nowrap transition-colors hover:text-sidebar-foreground hover:underline"
 								>
 									Terms Of Service
 								</Link>
 								<Link
 									to="/license"
 									onClick={closeMobileDrawer}
-									className="whitespace-nowrap py-0.5 transition-colors hover:text-sidebar-foreground hover:underline"
+									className="inline-flex min-h-8 items-center whitespace-nowrap transition-colors hover:text-sidebar-foreground hover:underline"
 								>
 									LICENSE
 								</Link>
@@ -991,15 +1004,29 @@ export function AppSidebar() {
 										>
 											<path d={siGithub.path} />
 										</svg>
+										<span className="sr-only">
+											GitHub AndraZero121/umastagram
+										</span>
 									</a>
 									<a
 										href="https://andrazero121.my.id"
 										target="_blank"
 										rel="noopener noreferrer"
 										aria-label="Web andrazero121.my.id"
+										title="Web"
 										className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
 									>
 										<Globe aria-hidden="true" className="size-5" />
+									</a>
+									<a
+										href="https://saweria.co/AndraZero121"
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="Support via Saweria"
+										title="Support / Saweria"
+										className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400"
+									>
+										<Coffee aria-hidden="true" className="size-5" />
 									</a>
 								</div>
 
@@ -1043,7 +1070,7 @@ export function AppSidebar() {
 						onClick={toggleSidebar}
 						aria-expanded={isSidebarOpen}
 						aria-controls="umastagram-sidebar"
-						aria-label={isSidebarOpen ? "Tutup sidebar" : "Buka sidebar"}
+						aria-label={isSidebarOpen ? nav.closeSidebar : nav.openSidebar}
 						className="group relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
 					>
 						{isSidebarOpen ? (
@@ -1056,7 +1083,7 @@ export function AppSidebar() {
 								aria-hidden="true"
 								className="pointer-events-none absolute left-[calc(100%+0.75rem)] z-40 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
 							>
-								Buka sidebar
+								{nav.openSidebar}
 							</span>
 						)}
 					</button>

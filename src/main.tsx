@@ -1,20 +1,22 @@
-import ReactDOM from 'react-dom/client'
-import { RouterProvider } from '@tanstack/react-router'
-import { getRouter } from './router'
-import { getLocale } from '#/paraglide/runtime'
+import { RouterProvider } from "@tanstack/react-router";
+import ReactDOM from "react-dom/client";
+import { readInitialLanguage } from "#/lib/i18n";
+import { useUiStore } from "#/stores/use-ui-store";
+import { getRouter } from "./router";
 
-const router = getRouter()
+const router = getRouter();
 
 function updateDocumentLanguage() {
-  document.documentElement.lang = getLocale()
+	const current = useUiStore.getState().language || readInitialLanguage();
+	document.documentElement.lang = current;
 }
 
-updateDocumentLanguage()
-router.subscribe('onResolved', updateDocumentLanguage)
+updateDocumentLanguage();
+router.subscribe("onResolved", updateDocumentLanguage);
 
-const rootElement = document.getElementById('app')!
+const rootElement = document.getElementById("app")!;
 
 if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement)
-  root.render(<RouterProvider router={router} />)
+	const root = ReactDOM.createRoot(rootElement);
+	root.render(<RouterProvider router={router} />);
 }

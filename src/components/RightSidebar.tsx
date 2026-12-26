@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bell, Globe, User, Users } from "lucide-react";
+import { Bell, Coffee, Globe, User, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { siGithub } from "simple-icons";
 import { toast } from "sonner";
@@ -9,9 +9,75 @@ import {
 	type PostMockupData,
 	USER_PROFILES,
 } from "#/data/mock-data";
+import {
+	getLocalizedActivityItem,
+	translateSuggestionReason,
+} from "#/data/mock-translations";
+import type { AppLanguage } from "#/lib/i18n";
 import { cn } from "#/lib/utils";
 import { useUiStore } from "#/stores/use-ui-store";
 import { ActivityBadge, ActivityModal } from "./ActivityModal";
+
+const RIGHT_SIDEBAR_COPY: Record<
+	AppLanguage,
+	{
+		asideLabel: string;
+		recentActivity: string;
+		seeAll: string;
+		suggestedForYou: string;
+		allFollowed: string;
+		follow: string;
+		following: string;
+		followAriaPrefix: string;
+		unfollowAriaPrefix: string;
+		followedToastPrefix: string;
+		unfollowedToastPrefix: string;
+		legalNavLabel: string;
+	}
+> = {
+	id: {
+		asideLabel: "Aktivitas terbaru dan saran pengguna",
+		recentActivity: "Aktivitas Terbaru",
+		seeAll: "Semua",
+		suggestedForYou: "Saran untuk diikuti",
+		allFollowed: "Semua akun di Umastagram sudah kamu ikuti.",
+		follow: "Follow",
+		following: "Following",
+		followAriaPrefix: "Ikuti",
+		unfollowAriaPrefix: "Berhenti mengikuti",
+		followedToastPrefix: "Sekarang mengikuti",
+		unfollowedToastPrefix: "Berhenti mengikuti",
+		legalNavLabel: "Informasi legal",
+	},
+	en: {
+		asideLabel: "Recent activity and suggested users",
+		recentActivity: "Recent Activity",
+		seeAll: "See all",
+		suggestedForYou: "Suggested for you",
+		allFollowed: "You are already following everyone on Umastagram.",
+		follow: "Follow",
+		following: "Following",
+		followAriaPrefix: "Follow",
+		unfollowAriaPrefix: "Unfollow",
+		followedToastPrefix: "Now following",
+		unfollowedToastPrefix: "Unfollowed",
+		legalNavLabel: "Legal information",
+	},
+	ja: {
+		asideLabel: "最近のアクティビティとおすすめユーザー",
+		recentActivity: "最近のアクティビティ",
+		seeAll: "すべて表示",
+		suggestedForYou: "おすすめユーザー",
+		allFollowed: "Umastagramのアカウントはすべてフォロー済みです。",
+		follow: "フォロー",
+		following: "フォロー中",
+		followAriaPrefix: "フォロー:",
+		unfollowAriaPrefix: "フォロー解除:",
+		followedToastPrefix: "フォローしました:",
+		unfollowedToastPrefix: "フォロー解除しました:",
+		legalNavLabel: "法的情報",
+	},
+};
 
 interface SuggestedUser {
 	id: string;
@@ -191,6 +257,8 @@ export function RightSidebar() {
 	const activities = useUiStore((state) => state.activities);
 	const markActivityRead = useUiStore((state) => state.markActivityRead);
 	const toggleFollow = useUiStore((state) => state.toggleFollow);
+	const language = useUiStore((state) => state.language);
+	const t = RIGHT_SIDEBAR_COPY[language];
 	const [isActivityOpen, setIsActivityOpen] = useState(false);
 
 	const suggestedUsers = useMemo(
@@ -211,16 +279,16 @@ export function RightSidebar() {
 	function handleFollowClick(username: string) {
 		const isNowFollowing = toggleFollow(username);
 		if (isNowFollowing) {
-			toast.success(`Sekarang mengikuti ${username}.`);
+			toast.success(`${t.followedToastPrefix} ${username}.`);
 		} else {
-			toast.info(`Berhenti mengikuti ${username}.`);
+			toast.info(`${t.unfollowedToastPrefix} ${username}.`);
 		}
 	}
 
 	return (
 		<>
 			<aside
-				aria-label="Aktivitas terbaru dan saran pengguna"
+				aria-label={t.asideLabel}
 				className="sticky top-6 hidden w-[296px] shrink-0 flex-col gap-5 self-start lg:flex xl:w-[320px]"
 			>
 				{/* Recent Activity Card */}
@@ -233,7 +301,7 @@ export function RightSidebar() {
 								strokeWidth={2.2}
 							/>
 							<h2 className="text-sm font-bold tracking-tight">
-								Aktivitas Terbaru
+								{t.recentActivity}
 							</h2>
 							{unreadCount > 0 && (
 								<span className="flex size-4.5 items-center justify-center rounded-full bg-[#c13584] text-[10px] font-bold text-white tabular-nums">
@@ -247,245 +315,260 @@ export function RightSidebar() {
 							onClick={() => setIsActivityOpen(true)}
 							className="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground hover:underline"
 						>
-							Semua
+							{t.seeAll}
 						</button>
 					</div>
 
 					<ul className="flex flex-col gap-1">
-						{latestActivities.map((activity) => (
-							<li key={activity.id}>
-								<button
-									type="button"
-									onClick={() => {
-										markActivityRead(activity.id);
-										setIsActivityOpen(true);
-									}}
-									className={cn(
-										"group flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted",
-										activity.unread && "bg-muted/45",
-									)}
-								>
-									<span className="relative shrink-0">
-										{activity.avatarSrc ? (
-											<span className="flex size-9 overflow-hidden rounded-full border border-border bg-white/85">
-												<img
-													src={activity.avatarSrc}
-													alt=""
-													width={36}
-													height={36}
-													loading="lazy"
-													className={cn(
-														"size-full object-cover",
-														activity.avatarPosition ?? "object-center",
-													)}
-												/>
-											</span>
-										) : (
-											<span className="flex size-9 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
-												<User aria-hidden="true" className="size-4" />
-											</span>
-										)}
-										<ActivityBadge kind={activity.kind} />
-									</span>
-
-									<div className="min-w-0 flex-1">
-										<p className="text-xs leading-snug text-foreground">
-											<span className="font-semibold group-hover:underline">
-												{activity.username}
-											</span>{" "}
-											<span className="text-muted-foreground">
-												{activity.action}
-											</span>
-										</p>
-										{activity.snippet ? (
-											<p className="truncate text-[11px] text-foreground/80">
-												&ldquo;{activity.snippet}&rdquo; · {activity.timeAgo}
-											</p>
-										) : (
-											<p className="text-[11px] text-muted-foreground">
-												{activity.timeAgo}
-											</p>
-										)}
-									</div>
-
-									{activity.thumbSrc ? (
-										<span className="relative size-9 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-											<img
-												src={activity.thumbSrc}
-												alt=""
-												width={36}
-												height={36}
-												loading="lazy"
-												className="size-full object-cover"
-											/>
-											{activity.unread && (
-												<span
-													aria-hidden="true"
-													className="absolute top-1 right-1 size-1.5 rounded-full bg-[#c13584] ring-1 ring-white"
-												/>
-											)}
-										</span>
-									) : (
-										activity.unread && (
-											<span
-												aria-hidden="true"
-												className="size-2 shrink-0 rounded-full bg-[#c13584]"
-											/>
-										)
-									)}
-								</button>
-							</li>
-						))}
-					</ul>
-				</section>
-
-			{/* Suggested Users Card */}
-			<section className="rounded-2xl border border-border bg-card p-4 shadow-xs">
-				<div className="flex items-center gap-2 pb-3">
-					<Users
-						aria-hidden="true"
-						className="size-4 text-foreground"
-						strokeWidth={2.2}
-					/>
-					<h2 className="text-sm font-bold tracking-tight">
-						Saran untuk diikuti
-					</h2>
-				</div>
-
-				{suggestedUsers.length > 0 ? (
-					<ul className="flex flex-col gap-3">
-						{suggestedUsers.map((user) => {
-							const isFollowing = followedUsers[user.username] ?? false;
-
+						{latestActivities.map((activity) => {
+							const localized = getLocalizedActivityItem(activity, language);
 							return (
-								<li
-									key={user.id}
-									className="flex items-center justify-between gap-2.5"
-								>
-									<Link
-										to="/profile/$username"
-										params={{ username: user.username }}
-										className="group flex min-w-0 items-center gap-2.5 rounded-lg"
-									>
-										{user.avatarSrc ? (
-											<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-border bg-white/85 transition-opacity group-hover:opacity-85">
-												<img
-													src={user.avatarSrc}
-													alt=""
-													width={36}
-													height={36}
-													loading="lazy"
-													className={cn(
-														"size-full object-cover",
-														user.avatarPosition ?? "object-center",
-													)}
-												/>
-											</span>
-										) : (
-											<span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground transition-colors group-hover:bg-accent">
-												<User aria-hidden="true" className="size-4" />
-											</span>
-										)}
-
-										<div className="min-w-0">
-											<p className="truncate text-[13px] font-semibold leading-tight group-hover:underline">
-												{user.username}
-											</p>
-											<p className="truncate text-[11px] text-muted-foreground leading-tight">
-												{user.reason}
-											</p>
-										</div>
-									</Link>
-
+								<li key={activity.id}>
 									<button
 										type="button"
-										aria-pressed={isFollowing}
-										aria-label={
-											isFollowing
-												? `Berhenti mengikuti ${user.username}`
-												: `Ikuti ${user.username}`
-										}
-										onClick={() => handleFollowClick(user.username)}
+										onClick={() => {
+											markActivityRead(activity.id);
+											setIsActivityOpen(true);
+										}}
 										className={cn(
-											"inline-flex min-h-8 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors",
-											isFollowing
-												? "border border-border bg-muted text-foreground hover:bg-accent"
-												: "bg-primary text-primary-foreground hover:opacity-90",
+											"group flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted",
+											activity.unread && "bg-muted/45",
 										)}
 									>
-										{isFollowing ? "Following" : "Follow"}
+										<span className="relative shrink-0">
+											{activity.avatarSrc ? (
+												<span className="flex size-9 overflow-hidden rounded-full border border-border bg-white/85">
+													<img
+														src={activity.avatarSrc}
+														alt=""
+														width={36}
+														height={36}
+														loading="lazy"
+														className={cn(
+															"size-full object-cover",
+															activity.avatarPosition ?? "object-center",
+														)}
+													/>
+												</span>
+											) : (
+												<span className="flex size-9 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+													<User aria-hidden="true" className="size-4" />
+												</span>
+											)}
+											<ActivityBadge kind={activity.kind} />
+										</span>
+
+										<div className="min-w-0 flex-1">
+											<p className="text-xs leading-snug text-foreground">
+												<span className="font-semibold group-hover:underline">
+													{activity.username}
+												</span>{" "}
+												<span className="text-muted-foreground">
+													{localized.action}
+												</span>
+											</p>
+											{localized.snippet ? (
+												<p className="truncate text-[11px] text-foreground/80">
+													&ldquo;{localized.snippet}&rdquo; ·{" "}
+													{localized.timeAgo}
+												</p>
+											) : (
+												<p className="text-[11px] text-muted-foreground">
+													{localized.timeAgo}
+												</p>
+											)}
+										</div>
+
+										{activity.thumbSrc ? (
+											<span className="relative size-9 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
+												<img
+													src={activity.thumbSrc}
+													alt=""
+													width={36}
+													height={36}
+													loading="lazy"
+													className="size-full object-cover"
+												/>
+												{activity.unread && (
+													<span
+														aria-hidden="true"
+														className="absolute top-1 right-1 size-1.5 rounded-full bg-[#c13584] ring-1 ring-white"
+													/>
+												)}
+											</span>
+										) : (
+											activity.unread && (
+												<span
+													aria-hidden="true"
+													className="size-2 shrink-0 rounded-full bg-[#c13584]"
+												/>
+											)
+										)}
 									</button>
 								</li>
 							);
 						})}
 					</ul>
-				) : (
-					<p className="text-xs text-muted-foreground">
-						Semua akun di Umastagram sudah kamu ikuti.
-					</p>
-				)}
-			</section>
+				</section>
 
-			{/* Legal links & social icons */}
-			<footer className="flex flex-col gap-2.5 px-1 text-[11px] leading-snug text-muted-foreground">
-				<nav
-					aria-label="Informasi legal"
-					className="flex flex-wrap items-center gap-x-3 gap-y-1"
-				>
-					<Link
-						to="/privacy"
-						className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
-					>
-						Privacy Policy
-					</Link>
-					<Link
-						to="/terms"
-						className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
-					>
-						Terms Of Service
-					</Link>
-					<Link
-						to="/license"
-						className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
-					>
-						LICENSE
-					</Link>
-				</nav>
-
-				<div className="flex items-center justify-between gap-2">
-					<div className="flex items-center gap-1">
-						<a
-							href="https://github.com/AndraZero121/umastagram"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="GitHub AndraZero121/umastagram"
-							className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-						>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								className="size-4 fill-current"
-							>
-								<path d={siGithub.path} />
-							</svg>
-						</a>
-
-						<a
-							href="https://andrazero121.my.id"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="Web andrazero121.my.id"
-							className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-						>
-							<Globe aria-hidden="true" className="size-4" />
-						</a>
+				{/* Suggested Users Card */}
+				<section className="rounded-2xl border border-border bg-card p-4 shadow-xs">
+					<div className="flex items-center gap-2 pb-3">
+						<Users
+							aria-hidden="true"
+							className="size-4 text-foreground"
+							strokeWidth={2.2}
+						/>
+						<h2 className="text-sm font-bold tracking-tight">
+							{t.suggestedForYou}
+						</h2>
 					</div>
 
-					<p className="text-right text-[10.5px] leading-tight text-muted-foreground/80">
-						© 2026 Umastagram · Made By AndraZero121
-					</p>
-				</div>
-			</footer>
+					{suggestedUsers.length > 0 ? (
+						<ul className="flex flex-col gap-3">
+							{suggestedUsers.map((user) => {
+								const isFollowing = followedUsers[user.username] ?? false;
+
+								return (
+									<li
+										key={user.id}
+										className="flex items-center justify-between gap-2.5"
+									>
+										<Link
+											to="/profile/$username"
+											params={{ username: user.username }}
+											className="group flex min-w-0 items-center gap-2.5 rounded-lg"
+										>
+											{user.avatarSrc ? (
+												<span className="flex size-9 shrink-0 overflow-hidden rounded-full border border-border bg-white/85 transition-opacity group-hover:opacity-85">
+													<img
+														src={user.avatarSrc}
+														alt=""
+														width={36}
+														height={36}
+														loading="lazy"
+														className={cn(
+															"size-full object-cover",
+															user.avatarPosition ?? "object-center",
+														)}
+													/>
+												</span>
+											) : (
+												<span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground transition-colors group-hover:bg-accent">
+													<User aria-hidden="true" className="size-4" />
+												</span>
+											)}
+
+											<div className="min-w-0">
+												<p className="truncate text-[13px] font-semibold leading-tight group-hover:underline">
+													{user.username}
+												</p>
+												<p className="truncate text-[11px] text-muted-foreground leading-tight">
+													{translateSuggestionReason(user.reason, language)}
+												</p>
+											</div>
+										</Link>
+
+										<button
+											type="button"
+											aria-pressed={isFollowing}
+											aria-label={
+												isFollowing
+													? `${t.unfollowAriaPrefix} ${user.username}`
+													: `${t.followAriaPrefix} ${user.username}`
+											}
+											onClick={() => handleFollowClick(user.username)}
+											className={cn(
+												"inline-flex min-h-8 shrink-0 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors",
+												isFollowing
+													? "border border-border bg-muted text-foreground hover:bg-accent"
+													: "bg-primary text-primary-foreground hover:opacity-90",
+											)}
+										>
+											{isFollowing ? t.following : t.follow}
+										</button>
+									</li>
+								);
+							})}
+						</ul>
+					) : (
+						<p className="text-xs text-muted-foreground">{t.allFollowed}</p>
+					)}
+				</section>
+
+				{/* Legal links & social icons */}
+				<footer className="flex flex-col gap-2.5 px-1 text-[11px] leading-snug text-muted-foreground">
+					<nav
+						aria-label={t.legalNavLabel}
+						className="flex flex-wrap items-center gap-x-3 gap-y-1"
+					>
+						<Link
+							to="/privacy"
+							className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
+						>
+							Privacy Policy
+						</Link>
+						<Link
+							to="/terms"
+							className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
+						>
+							Terms Of Service
+						</Link>
+						<Link
+							to="/license"
+							className="whitespace-nowrap transition-colors hover:text-foreground hover:underline"
+						>
+							LICENSE
+						</Link>
+					</nav>
+
+					<div className="flex items-center justify-between gap-2">
+						<div className="flex items-center gap-1">
+							<a
+								href="https://github.com/AndraZero121/umastagram"
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label="GitHub AndraZero121/umastagram"
+								className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+							>
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									className="size-4 fill-current"
+								>
+									<path d={siGithub.path} />
+								</svg>
+								<span className="sr-only">GitHub AndraZero121/umastagram</span>
+							</a>
+
+							<a
+								href="https://andrazero121.my.id"
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label="Web andrazero121.my.id"
+								title="Web"
+								className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+							>
+								<Globe aria-hidden="true" className="size-4" />
+							</a>
+
+							<a
+								href="https://saweria.co/AndraZero121"
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label="Support via Saweria"
+								title="Support / Saweria"
+								className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400"
+							>
+								<Coffee aria-hidden="true" className="size-4" />
+							</a>
+						</div>
+
+						<p className="text-right text-[10.5px] leading-tight text-muted-foreground/80">
+							© 2026 Umastagram · Made By AndraZero121
+						</p>
+					</div>
+				</footer>
 			</aside>
 
 			<ActivityModal
